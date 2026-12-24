@@ -32,7 +32,7 @@ Python packages and their versions are in `motion/requirements-mac.lock` and `tr
 | What | License | What it means here |
 |---|---|---|
 | Base model [jinaai/jina-embeddings-v5-text-nano](https://huggingface.co/jinaai/jina-embeddings-v5-text-nano), its text-matching version | CC BY-NC 4.0 | our weights are a modified version: non-commercial only, with credit to Jina AI |
-| Meta Llama 3 8B Instruct, through [LLM2Vec](https://github.com/McGill-NLP/llm2vec) (MIT); training copies its output | [Meta Llama 3 Community License](huggingface/model/LICENSE-LLAMA-3.txt) | a published model's name starts with "Llama 3", the license goes with it, and "Built with Meta Llama 3" is shown. Clause 1.b.v forbids using the output to improve another large language model; whether a text encoder is one is not settled |
+| Meta Llama 3 8B Instruct, through [LLM2Vec](https://github.com/McGill-NLP/llm2vec) (MIT); training copies its output | [Meta Llama 3 Community License](huggingface/model/LICENSE-LLAMA-3.txt) | no Llama 3 weights are used or published. The model card names it, shows "Built with Meta Llama 3" and carries the license. Clause 1.b.i asks for a name that starts with "Llama 3" when the Llama Materials are used to train a model; it does not name their output, and we keep our own name. Clause 1.b.v forbids using the output to improve another large language model; whether a text encoder is one is not settled |
 | English sentences of [HumanML3D](https://github.com/EricGuo5513/HumanML3D) | MIT | credit |
 | [nvidia/SEED-Timeline-Annotations](https://huggingface.co/datasets/nvidia/SEED-Timeline-Annotations) | CC BY 4.0 | credit, and a note that we translated them |
 | Qwen4-35B, the translator | not checked | check before publishing the translations |

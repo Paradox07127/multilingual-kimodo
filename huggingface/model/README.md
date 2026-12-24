@@ -8,7 +8,7 @@ tags: [text-to-motion, kimodo, ardy, text-encoder, distillation]
 
 > Draft. The weights are not published yet.
 
-# Llama 3 Multilingual Motion Encoder (MLX, 8-bit)
+# Multilingual-kimodo: a Chinese, Japanese and English text encoder (MLX, 8-bit)
 
 **Built with Meta Llama 3**
 
@@ -59,6 +59,8 @@ LoRA (rank 16) on the base model and a new connector, trained for 18,000 steps t
 
 ## License
 
-Non-commercial use only. The weights are a modified version of Jina AI's model under **CC BY-NC 4.0**. They were trained on output of a Meta Llama 3 model, so the **Meta Llama 3 Community License** (`LICENSE-LLAMA-3.txt`) and its [Acceptable Use Policy](https://llama.meta.com/llama3/use-policy) apply too. See `NOTICE`.
+**Non-commercial use only**, under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (`LICENSE`): the weights are a modified version of [jina-embeddings-v5-text-nano](https://huggingface.co/jinaai/jina-embeddings-v5-text-nano-text-matching) by Jina AI, which has that license.
+
+Training copied the output vectors of [LLM2Vec](https://github.com/McGill-NLP/llm2vec) on Meta Llama 3 8B Instruct. No Llama 3 weights are in this repository. The Meta Llama 3 Community License is included as `LICENSE-LLAMA-3.txt`. `NOTICE` lists the sources and the changes.
 
 Not affiliated with or endorsed by NVIDIA, Meta or Jina AI.
