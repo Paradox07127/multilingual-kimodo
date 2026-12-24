@@ -51,7 +51,17 @@ New encoder minus the others, in points:
 
 **Counting.** "Jumps twice" on Kimodo: the original is right once in 20.
 
-JOINTS_MAC
+**The same checks with the code in this repository**, 2026-12-24, on an Apple M5 Max, ARDY with 8 steps, 2 seeds: `motions.py` with `sentences.json`, then `joints.py`.
+
+| | English | Chinese | Japanese |
+|---|---|---|---|
+| Eight simple acts, sentences | 48 / 48 | 48 / 48 | 48 / 48 |
+| Eight simple acts, short commands | | 48 / 48 | 43 / 48 |
+| Wave the named hand | 4 / 4 | 4 / 4 | 4 / 4 |
+| Touch the opposite shoulder | 4 / 4 | 4 / 4 | 4 / 4 |
+| Jump once, twice | 2 / 4 | 2 / 4 | 2 / 4 |
+| Raise one arm, then the other | 0 / 4 | 0 / 4 | 0 / 4 |
+
 ## Memory and speed
 
 | Apple M5 Max, 2026-12-23 / 24 | Memory added | One sentence |
