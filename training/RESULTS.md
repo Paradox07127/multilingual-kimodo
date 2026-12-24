@@ -1,6 +1,6 @@
 # Results
 
-The encoder: Jina base, 18,000 steps, 97,229 Chinese and 97,229 Japanese translations, compressed to 8 bits. "Original" is LLM2Vec on Llama 3 8B, the encoder the motion models were trained with; it reads the English. "Our app today" is Qwen3-Embedding-0.6B with the `kimodo-qwen3-0.6b` adapter; Chinese and Japanese go through a translator (Qwen3.5-2B) first. For Japanese the translator's instructions were changed to say Japanese; the app itself does not do that.
+The encoder: Jina base, 18,000 steps, 97,229 Chinese and 97,229 Japanese translations, compressed to 8 bits. "Original" is the 8-billion-parameter text model the motion models were trained with; it reads the English. "Our app today" is Qwen3-Embedding-0.6B with the `kimodo-qwen3-0.6b` adapter; Chinese and Japanese go through a translator (Qwen3.5-2B) first. For Japanese the translator's instructions were changed to say Japanese; the app itself does not do that.
 
 Motions were made on a workstation with an NVIDIA GPU, ARDY with 8 steps and Kimodo with 25. Memory and speed were measured on an Apple M5 Max. Intervals are 95%.
 

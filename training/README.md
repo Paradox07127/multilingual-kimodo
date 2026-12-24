@@ -1,6 +1,6 @@
 # Training the encoder
 
-Kimodo and ARDY take one 4096-number vector per sentence, made by LLM2Vec, a text encoder built on Llama 3 8B. We leave the motion models alone and train a small multilingual model (Jina, 212 million parameters) to give the same vector, for the English sentence and for its Chinese and Japanese translations.
+Kimodo and ARDY take one 4096-number vector per sentence, made by their original text model, which has 8 billion parameters and reads English. We leave the motion models alone and train a small multilingual model (Jina, 212 million parameters) to give the same vector, for the English sentence and for its Chinese and Japanese translations.
 
 The encoder in [RESULTS.md](RESULTS.md) was trained on 2026-12-23 with [config.json](config.json): 18,000 steps of 64 sentences (24 English, 20 Chinese, 20 Japanese), about 10 minutes on one NVIDIA GPU. `data.py`, `translate.py`, `collect.py` and `teacher.py` are the files of that run. `train.py` and `batches.py` have since gained options that are off by default (`tune`, `layers`, `written` sentences), and `motion/acts.py` has a fuller list of travelling verbs, so a rerun labels a few sentences differently.
 
@@ -20,20 +20,20 @@ Run them from the project folder.
 | | Command | Reads | Writes |
 |---|---|---|---|
 | 1 | `training/data.py CORPUS HELD.json data/set` | the corpus (below); `HELD.json`, a list of English test prompts to keep out of training | `split.jsonl`: every sentence with its split. `pick.jsonl`: what to translate |
-| 2 | `training/teacher.py MODELS data/set/split.jsonl data/set/teacher 0 1` | the Llama 3 encoder, `split.jsonl` | `teacher.f16.npy`: one vector per line of `split.jsonl` |
+| 2 | `training/teacher.py MODELS data/set/split.jsonl data/set/teacher 0 1` | the original text model, `split.jsonl` | `teacher.f16.npy`: one vector per line of `split.jsonl` |
 | 3 | `training/translate.py URL data/set/pick.jsonl data/set/raw.jsonl` | `pick.jsonl`; a local server with the OpenAI interface | `raw.jsonl`: one Chinese and one Japanese sentence each |
 | 4 | `training/collect.py data/set data/set/raw.jsonl` | the files so far; `held-zhja.json` in `data/set`, a list of Chinese and Japanese test prompts | `translated-train`, `-dev`, `-test.jsonl`, and `redo.jsonl`: what broke a rule |
 | 5 | `training/translate.py URL data/set/redo.jsonl data/set/redone.jsonl 256 high`, then step 4 again with `data/set/redone.jsonl` at the end | `redo.jsonl` | the final `translated-*.jsonl` |
 | 6 | `training/train.py training/config.json runs/encoder` | `data/set`, the base model, both motion models | `last.pt`, `best.pt`, `log.jsonl`. A rerun goes on from `last.pt` |
 | 7 | `training/export_dev.py runs/encoder dev.npz` | `last.pt` | what step 9 compares with |
-| 8, Mac | `training/to_mlx.py BASE last.pt runtime/models/Llama-3-Multilingual-Motion-Encoder-MLX-8bit` | the base model, `last.pt` | the encoder `demo.py` and `motion/server.py --text-encoder multilingual` load |
+| 8, Mac | `training/to_mlx.py BASE last.pt runtime/models/multilingual-motion-encoder-8bit` | the base model, `last.pt` | the encoder `demo.py` and `motion/server.py --text-encoder multilingual` load |
 | 9, Mac | `training/check_mlx.py dev.npz ENCODER` | steps 7 and 8 | the error that compression added |
 
 `data.py` picks 63,000 sentences; the published run also translated the rest of the training sentences, with the same commands.
 
 **The corpus** is a folder with `raw/humanml3d-texts.zip` (`HumanML3D/texts.zip` of [HumanML3D](https://github.com/EricGuo5513/HumanML3D)), `raw/humanml3d-split.json` (`{"train": [...], "val": [...], "test": [...]}`, the clip names of its three lists) and `raw/seed-timelines.jsonl` ([SEED-Timeline-Annotations](https://huggingface.co/datasets/nvidia/SEED-Timeline-Annotations)). No motion data is needed.
 
-**The models** are folders named `OWNER__NAME`: `NousResearch__Meta-Llama-3-8B-Instruct`, `McGill-NLP__LLM2Vec-Meta-Llama-3-8B-Instruct-mntp` and the same with `-supervised` for step 2, `jinaai__jina-embeddings-v5-text-nano-text-matching` for steps 6 and 8. `models/motion` holds the ARDY and Kimodo folders that `motion/setup_mac.py` downloads.
+**The models** are folders named `OWNER__NAME`: the three that `teacher.py` names for step 2, `jinaai__jina-embeddings-v5-text-nano-text-matching` for steps 6 and 8. `models/motion` holds the ARDY and Kimodo folders that `motion/setup_mac.py` downloads.
 
 **The translator** was Qwen4-35B, served as `translator`.
 

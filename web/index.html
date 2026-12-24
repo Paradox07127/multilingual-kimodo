@@ -46,7 +46,7 @@
 <section class="wide" aria-labelledby="how-title">
   <h2 id="how-title"><span data-l="zh">把 80 亿参数的“读句子”换成 2.1 亿</span><span data-l="en">From 8 billion parameters to 210 million, for reading one sentence</span></h2>
   <div class="flow" role="img" aria-labelledby="flow-text">
-    <div class="lane"><span class="box"><b data-l="zh">英文句子</b><b data-l="en">English sentence</b></span><span class="box teacher"><b data-l="zh">原版编码器</b><b data-l="en">Original encoder</b><small data-l="zh">Llama 3 8B，80 亿参数</small><small data-l="en">Llama 3 8B, 8 billion parameters</small></span><span class="box"><b data-l="zh">4096 个数</b><b data-l="en">4096 numbers</b></span></div>
+    <div class="lane"><span class="box"><b data-l="zh">英文句子</b><b data-l="en">English sentence</b></span><span class="box teacher"><b data-l="zh">原版编码器</b><b data-l="en">Original encoder</b><small data-l="zh">80 亿参数，只读英文</small><small data-l="en">8 billion parameters, English only</small></span><span class="box"><b data-l="zh">4096 个数</b><b data-l="en">4096 numbers</b></span></div>
     <div class="copy"><span data-l="zh">训练：让下面这行的数，尽量等于上面这行</span><span data-l="en">Training: make the numbers below match the ones above</span></div>
     <div class="lane"><span class="box"><b data-l="zh">同一句的中、日、英文</b><b data-l="en">The same in Chinese, Japanese, English</b></span><span class="box student"><b data-l="zh">新编码器</b><b data-l="en">New encoder</b><small data-l="zh">Jina 小底模，2.1 亿参数</small><small data-l="en">Small Jina model, 210 million</small></span><span class="box"><b data-l="zh">4096 个数</b><b data-l="en">4096 numbers</b></span><span class="box"><b>Kimodo / ARDY</b><small data-l="zh">NVIDIA 的动作模型，没有改动</small><small data-l="en">NVIDIA's motion models, unchanged</small></span></div>
   </div>
@@ -91,7 +91,7 @@ python3 demo.py</code></pre>
   <div class="scroll"><table class="text">
     <thead><tr><th scope="col"><span data-l="zh">内容</span><span data-l="en">What</span></th><th scope="col"><span data-l="zh">从哪里下</span><span data-l="en">From</span></th><th scope="col"><span data-l="zh">大小</span><span data-l="en">Size</span></th><th scope="col"><span data-l="zh">许可</span><span data-l="en">License</span></th></tr></thead>
     <tbody>
-      <tr class="ours"><th scope="row"><span data-l="zh">新编码器的权重</span><span data-l="en">The new encoder's weights</span></th><td><span data-l="zh">还没有公开</span><span data-l="en">Not published yet</span></td><td>242 MB</td><td>CC BY-NC 4.0<span data-l="zh">，另加 Llama 3 许可</span><span data-l="en">, plus the Llama 3 license</span></td></tr>
+      <tr class="ours"><th scope="row"><span data-l="zh">新编码器的权重</span><span data-l="en">The new encoder's weights</span></th><td><span data-l="zh">还没有公开</span><span data-l="en">Not published yet</span></td><td>242 MB</td><td><span data-l="zh">非商用（CC BY-NC 4.0 等）</span><span data-l="en">Non-commercial (CC BY-NC 4.0 and others)</span></td></tr>
       <tr class="ours"><th scope="row"><span data-l="zh">训练数据：中日文译文和划分</span><span data-l="en">Training data: translations and split</span></th><td><span data-l="zh">还没有公开</span><span data-l="en">Not published yet</span></td><td>—</td><td>CC BY 4.0</td></tr>
       <tr><th scope="row">ARDY</th><td><a href="https://huggingface.co/nvidia/ARDY-SOMA-RP-30FPS-KimodoRep-Horizon60">nvidia/ARDY-SOMA-RP-30FPS-KimodoRep-Horizon60</a></td><td>0.77 GB</td><td><span data-l="zh">NVIDIA 开放模型许可</span><span data-l="en">NVIDIA Open Model License</span></td></tr>
       <tr><th scope="row">Kimodo</th><td><a href="https://huggingface.co/nvidia/Kimodo-SOMA-RP-v1.2">nvidia/Kimodo-SOMA-RP-v1.2</a></td><td>1.13 GB</td><td><span data-l="zh">NVIDIA 开放模型许可</span><span data-l="en">NVIDIA Open Model License</span></td></tr>
@@ -116,9 +116,8 @@ python3 demo.py</code></pre>
     <li><b>It cannot count.</b> “Jumps twice” on Kimodo is right once in 20 with the original encoder too, so another encoder does not fix it.</li>
     <li>Nobody has yet rated how natural the motions look, or whether feet slide.</li>
   </ul>
-  <p data-l="zh">动作模型 Kimodo 和 ARDY 是 NVIDIA 的；底模是 Jina AI 的 jina-embeddings-v5-text-nano；训练学的是用 Meta Llama 3 做的 LLM2Vec 的输出；英文句子来自 HumanML3D 和 NVIDIA 的 SEED 时间线标注。我们和 NVIDIA、Meta、Jina AI 没有隶属关系，他们也没有为这个项目背书。</p>
-  <p data-l="en">The motion models Kimodo and ARDY are NVIDIA's; the base model is Jina AI's jina-embeddings-v5-text-nano; training follows the output of LLM2Vec, made with Meta Llama 3; the English sentences come from HumanML3D and NVIDIA's SEED timeline annotations. We are not affiliated with NVIDIA, Meta or Jina AI, and they do not endorse this project.</p>
-  <p><strong>Built with Meta Llama 3</strong></p>
+  <p data-l="zh">动作模型 Kimodo 和 ARDY 是 NVIDIA 的；底模是 Jina AI 的 jina-embeddings-v5-text-nano；英文句子来自 HumanML3D 和 NVIDIA 的 SEED 时间线标注。每一项的版本、许可和署名都在 THIRD_PARTY.md。我们和这些作者没有隶属关系，他们也没有为这个项目背书。</p>
+  <p data-l="en">The motion models Kimodo and ARDY are NVIDIA's; the base model is Jina AI's jina-embeddings-v5-text-nano; the English sentences come from HumanML3D and NVIDIA's SEED timeline annotations. Every version, license and credit is in THIRD_PARTY.md. We are not affiliated with these authors, and they do not endorse this project.</p>
 </section>
 </main>
 </body>

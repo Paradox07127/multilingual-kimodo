@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One sentence, three languages · Multilingual Kimodo</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<style>
+  main { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 16px; max-width: 1240px; margin: auto; }
+  figcaption { font: 600 19px/1.35 var(--serif); height: 62px; align-items: end; justify-content: center; text-align: center; padding-bottom: 8px; }
+  canvas { height: 340px; }
+</style>
+</head>
+<body>
+<main></main>
+<script type="module">
+// The new encoder's recorded motions of one sentence in three languages, side by side; ?model=ardy&sentences=1,2,4
+import {FPS, fromRecording} from './motion.js';
+import {draw, framed} from './stage.js';
+
+const HOLD = 12; // frames the last pose stays
+const asked = new URLSearchParams(location.search), model = asked.get('model') ?? 'kimodo', sentences = (asked.get('sentences') ?? '1,2,4').split(',');
+const read = async name => (await fetch(`examples/${name}.json`)).json();
+const [index, skeleton, ...clips] = await Promise.all([read('index'), read('skeleton'), ...sentences.map(i => read(`${model}-${i}`))]);
+const stages = ['zh', 'ja', 'en'].map(lang => {
+  const figure = document.createElement('figure');
+  figure.innerHTML = `<figcaption lang="${lang}"></figcaption><div class="stage"><canvas role="img"></canvas></div>`;
+  document.querySelector('main').append(figure);
+  return {lang, caption: figure.firstChild, canvas: figure.querySelector('canvas'), motions: clips.map(c => framed(fromRecording(c[`multilingual/${lang}`])))};
+});
+const length = index.seconds * FPS + HOLD, start = performance.now();
+requestAnimationFrame(function loop(now) {
+  const frame = Math.max(0, now - start) / 1000 * FPS, turn = Math.floor(frame / length) % sentences.length;
+  const time = Math.min(frame % length, index.seconds * FPS - 1), shown = stages.map(s => s.motions[turn]);
+  const box = {reach: Math.max(...shown.map(m => m.reach)), top: Math.max(...shown.map(m => m.top))};
+  for (const {lang, caption, canvas, motions} of stages) {
+    caption.textContent = index.sentences[sentences[turn]][lang];
+    canvas.setAttribute('aria-label', caption.textContent);
+    draw(canvas, skeleton.names, motions[turn], time, .5, box);
+  }
+  document.documentElement.dataset.turn = turn;
+  requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>

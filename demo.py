@@ -28,7 +28,7 @@ from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
 WEB = HERE / 'web'
-ENCODER = 'Llama-3-Multilingual-Motion-Encoder-MLX-8bit'
+ENCODER = 'multilingual-motion-encoder-8bit'
 MODELS = {'kimodo': ('Kimodo-SOMA-RP-v1.2', 'model.safetensors'),
           'ardy': ('ARDY-SOMA-RP-30FPS-KimodoRep-Horizon60', 'denoiser.safetensors')}
 ENCODER_FILES = ('config.json', 'encoder.json', 'tokenizer.json', 'model.safetensors')
