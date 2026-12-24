@@ -1,0 +1,7 @@
+# The training environment stands alone: it needs neither the ardy nor the kimodo package, only their checkpoints.
+torch
+transformers
+peft
+safetensors
+numpy
+wandb

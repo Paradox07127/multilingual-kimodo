@@ -1,0 +1,10 @@
+{
+ "base": "jina",
+ "steps": 18000,
+ "every": 1000,
+ "translated": 1000000,
+ "lora_lr": 0.0006,
+ "data": "data/set",
+ "models": "models/bases",
+ "motion": "models/motion"
+}
