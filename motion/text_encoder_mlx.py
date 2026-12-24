@@ -1,6 +1,7 @@
 """What the lazily loaded text encoders share: the embedding cache file, load on demand with idle release, and the
 translation of Chinese motion descriptions, here by an MLX Qwen3 or Qwen3.5 on Apple Silicon.
 """
+import functools
 import gc
 import os
 import re
@@ -12,6 +13,8 @@ from collections import OrderedDict
 from pathlib import Path
 
 import numpy as np
+
+import acts
 
 DISK_CACHE = 4096
 WRITE_DELAY_S = 10.0  # a new embedding reaches the cache file at most this long after it was made
@@ -106,8 +109,9 @@ class LazyTextEncoder:
     """Embeddings from cache, else from an encoder made by load() on the first miss and closed after idle_s seconds
     without encoding (0: never)."""
 
-    def __init__(self, load, idle_s, cache):
+    def __init__(self, load, idle_s, cache, kind):
         self._load = load
+        self.kind = kind
         self.idle_s = idle_s
         self.cache = cache
         self._encoder = None
@@ -118,6 +122,9 @@ class LazyTextEncoder:
     def loaded(self):
         return self._encoder is not None
 
+    def status(self):
+        return {'kind': self.kind, 'loaded': self.loaded, 'cache_size': len(self.cache)}
+
     def encode(self, prompt):
         return self._entry(prompt)[0]
 
@@ -125,15 +132,24 @@ class LazyTextEncoder:
         """The English prompt is embedded as: its translation when it has Chinese."""
         return self._entry(prompt)[1]
 
+    def travels(self, prompt):
+        return acts.travels(self.english(prompt))
+
+    def goes(self, prompt):
+        return acts.goes(self.english(prompt))
+
     def _entry(self, prompt):
         text = prompt.strip()
         entry = self.cache.get(text)
         if entry is not None:
             return entry
         with self._lock:
-            encoder = self._used()
-            english = encoder.translate(text) if CJK.search(text) else text
-            return self.cache.put(text, encoder.embed(english), english)
+            return self.cache.put(text, *self._made(self._used(), text))
+
+    def _made(self, encoder, text):
+        """(vector, English) of a text not in the cache."""
+        english = encoder.translate(text) if CJK.search(text) else text
+        return encoder.embed(english), english
 
     def warm(self):
         with self._lock:
@@ -156,6 +172,20 @@ class LazyTextEncoder:
             if threading.current_thread() is self._timer:  # else it was used while this waited for the lock
                 self._encoder.close()
                 self._encoder = None
+
+
+def lazy_text_encoder(kind, model, projection, translate_model, llama_server, device, idle_s, embed_cache):
+    """The text encoder of server.py's --text-encoder kind, loaded on the first prompt missing from embed_cache."""
+    if kind == 'multilingual':
+        from text_encoder_multilingual import LazyMultilingualEncoder, MultilingualEncoder
+        return LazyMultilingualEncoder(functools.partial(MultilingualEncoder, model), idle_s)
+    if kind == 'adapter':
+        from text_encoder_adapter import AdapterEncoder  # here, so that the first prompt does not wait for transformers
+        load = functools.partial(AdapterEncoder, model, projection, translate_model, device)
+    else:
+        from text_encoder_llama import LlamaQwen3Encoder
+        load = functools.partial(LlamaQwen3Encoder, llama_server, model, projection)
+    return LazyTextEncoder(load, idle_s, EmbedCache(embed_cache), kind)
 
 
 class MLXTranslator:

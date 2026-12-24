@@ -120,6 +120,38 @@ class TextEncoderTest(unittest.TestCase):
         self.assertIn(str(path), err.getvalue())
 
 
+class MultilingualTextTest(unittest.TestCase):
+    """The service's text path with the model itself replaced: it knows two prompts and has no translator."""
+
+    def setUp(self):
+        import text_encoder_multilingual
+        from text_encoder_mlx import lazy_text_encoder
+        known = {'一个人走向门口': (True, False), 'その場で手を振る': (False, False), '人が左を向く': (False, True)}
+
+        class Model:
+            def __init__(self, directory):
+                self.read = []
+
+            def embed(self, text):
+                self.read.append(text)
+                return np.full(4096, len(self.read), 'f4'), known[text]
+
+            def close(self):
+                pass
+        self.enterContext(mock.patch.object(text_encoder_multilingual, 'MultilingualEncoder', Model))
+        self.text = lazy_text_encoder('multilingual', 'DIR', None, None, None, 'cpu', 0, None)
+
+    def test_chinese_and_japanese_reach_the_model_as_typed_and_are_read_once(self):
+        first = self.text.encode(' 一个人走向门口 ')
+        self.text.encode('その場で手を振る')
+        np.testing.assert_array_equal(self.text.encode('一个人走向门口'), first)
+        self.assertEqual(self.text._encoder.read, ['一个人走向门口', 'その場で手を振る'])
+
+    def test_the_model_itself_says_whether_an_act_travels_or_turns(self):
+        got = {t: (self.text.travels(t), self.text.goes(t)) for t in ('一个人走向门口', 'その場で手を振る', '人が左を向く')}
+        self.assertEqual(got, {'一个人走向门口': (True, True), 'その場で手を振る': (False, False), '人が左を向く': (False, True)})
+
+
 class Download:
     """urlopen's response for body."""
     def __init__(self, body):

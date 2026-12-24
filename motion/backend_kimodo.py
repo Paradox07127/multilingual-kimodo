@@ -13,6 +13,7 @@ from pathlib import Path
 
 import torch
 
+import acts
 from backend_common import TEXT_DIM, NoText, SomaBackend, load_on, skip_llm2vec
 
 skip_llm2vec('kimodo')
@@ -154,9 +155,8 @@ class KimodoBackend(SomaBackend):
     max_steps = 100
     default_steps = 50
 
-    def __init__(self, device, half='none', fast_sampler=False, warm_prompts=(), lora=None, encode=None, english=lambda prompt: prompt):
-        """encode(prompt) -> its text vector [1, TEXT_DIM] on device, and english(prompt) -> the English it embeds, in place
-        of the Qwen3-8B text path."""
+    def __init__(self, device, half='none', fast_sampler=False, warm_prompts=(), lora=None, text=None):
+        """text: a LazyTextEncoder in place of the Qwen3-8B text path."""
         self.device = device
         self.model = load_on(device, lambda d: load_model(MODEL, device=d, text_encoder=NoText()))
         if lora is not None:
@@ -165,7 +165,10 @@ class KimodoBackend(SomaBackend):
             self.lora = {'name': lora['config']['name']}
         patch_denoiser(self.model, half, fast_sampler)
         self.sk = self.model.skeleton
-        self._encode, self.english = encode or qwen_encoder(device), english
+        if text is None:
+            self._encode, self.travels = qwen_encoder(device), acts.travels
+        else:
+            self._set_text(text)
         self._reference()
         with torch.inference_mode():
             for prompt in warm_prompts:
