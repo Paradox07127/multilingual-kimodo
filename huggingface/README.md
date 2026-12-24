@@ -9,5 +9,5 @@ Nothing here is uploaded. Before anything is:
 
 | Folder | Becomes | Goes with it |
 |---|---|---|
-| `model/` | the model repository | `config.json`, `encoder.json`, `tokenizer.json`, `tokenizer_config.json`, `model.safetensors` from `training/to_mlx.py` |
+| `model/` | [Iridium-193/Multilingual-kimodo](https://huggingface.co/Iridium-193/Multilingual-kimodo), the model repository | `config.json`, `encoder.json`, `tokenizer.json`, `tokenizer_config.json`, `model.safetensors` from `training/to_mlx.py` |
 | `dataset/` | the dataset repository | `split.jsonl` and `translated-*.jsonl` from `training/collect.py`. Not `teacher.f16.npy`: it is output of a Llama 3 model, and `training/teacher.py` makes it again |
