@@ -29,7 +29,7 @@ def main(url, token_file, sentences, out, seeds, only=None):
                 joints[f'{lang}-seed{seed}'] = np.stack([client.generate(prompt=t, seconds=SECONDS, seed=seed, constraints={'root': START})[0]['posed_joints'][0].astype('f4') for t in texts])
     out.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(out / 'joints.npz', **joints)
-    meta = {'model': health['model'], 'text_encoder': health['text_encoder']['kind'], 'device': health['device'], 'steps': health['parameters']['steps']['default'],
+    meta = {'model': health['model'], 'text_encoder': health.get('text_encoder', {}).get('kind', 'qwen3-8b'), 'device': health['device'], 'steps': health['parameters']['steps']['default'],
             'names': names, 'rows': {lang: [r for r in rows if lang in r] for lang in LANGUAGES}}
     (out / 'meta.json').write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding='utf-8')
 

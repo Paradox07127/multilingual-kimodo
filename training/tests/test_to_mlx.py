@@ -31,11 +31,11 @@ class ConversionTest(unittest.TestCase):
         torch.manual_seed(1)
         EuroBertModel(EuroBertConfig(vocab_size=len(vocabulary), hidden_size=64, intermediate_size=128, num_hidden_layers=2, num_attention_heads=2, num_key_value_heads=2,
                                      pad_token_id=0, bos_token_id=2, eos_token_id=3, mask_token_id=1, rope_parameters={'rope_type': 'default', 'rope_theta': 10000.})).save_pretrained(base)
-        cls.student = train.Student(base, 'Document: ', 'last', 4, 8, 0., 'cpu', torch.float32).eval()
+        cls.student = train.Student(base, 'Movement. Document: ', 'last', 4, 8, 0., 'cpu', torch.float32).eval()
         with torch.no_grad():  # LoRA's B half and the residual's last layer start at zero, which would hide a mistake in them
             for p in cls.student.trained:
                 p.add_(torch.randn_like(p) * .05)
-        torch.save({'config': {'alpha': 8, 'rank': 4}, 'student': cls.student.state()}, cls.folder / 'last.pt')
+        torch.save({'config': {'base': 'jina', 'instruction': 'Movement. ', 'alpha': 8, 'rank': 4}, 'student': cls.student.state()}, cls.folder / 'last.pt')
         from text_encoder_multilingual import MultilingualEncoder
         from to_mlx import convert
         cls.encoders = {}

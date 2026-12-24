@@ -14,15 +14,18 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[1] / 'motion')]
 from text_encoder_multilingual import HEADS, base_model, quantize  # noqa: E402
 
 LORA = 'base_model.model.'
+PREFIX = 'Document: '  # train.py's BASES['jina']
 
 
 def array(tensor):
     return mx.array(tensor.float().numpy())
 
 
-def convert(base, checkpoint, out, bits=8, prefix='Document: '):
+def convert(base, checkpoint, out, bits=8):
     base, out = Path(base), Path(out)
     saved = torch.load(checkpoint, map_location='cpu', weights_only=True)
+    if saved['config']['base'] != 'jina':
+        raise ValueError(f"the service runs only the jina base, not {saved['config']['base']}")
     lora = {k.removeprefix(LORA): array(v) for k, v in saved['student']['lora'].items()}
     scale = saved['config']['alpha'] / saved['config']['rank']
     weights = mx.load(str(base / 'model.safetensors'))
@@ -41,7 +44,7 @@ def convert(base, checkpoint, out, bits=8, prefix='Document: '):
     mx.save_safetensors(str(out / 'model.safetensors'), {**dict(tree_flatten(model.parameters())), **heads}, metadata={'format': 'mlx'})
     for name in ('config.json', 'tokenizer.json', 'tokenizer_config.json'):
         shutil.copy(base / name, out / name)
-    (out / 'encoder.json').write_text(json.dumps({'bits': bits, 'prefix': prefix}))
+    (out / 'encoder.json').write_text(json.dumps({'bits': bits, 'prefix': saved['config']['instruction'] + PREFIX}))
 
 
 if __name__ == '__main__':

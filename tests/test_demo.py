@@ -74,6 +74,13 @@ class DemoTest(unittest.TestCase):
                 time.sleep(.05)
             self.assertEqual(service, {'state': 'failed', 'error': 'no room on the graphics chip'})
 
+    def test_a_stranger_on_the_service_port_does_not_break_the_page(self):
+        self.install('exec sleep 60')
+        self.services.port = self.server.server_address[1]  # this page's own server, which knows no /v1/health
+        self.services.start('ardy', 'multilingual')
+        status, body = self.ask('GET', '/api/status')
+        self.assertEqual((status, json.loads(body)['services']['ardy/multilingual']['state']), (200, 'starting'))
+
     def test_one_motion_model_runs_at_a_time(self):
         self.install('exec sleep 60')
         for model, encoder in (('ardy', 'multilingual'), ('ardy', 'translating')):

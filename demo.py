@@ -71,13 +71,15 @@ class Service:
             self.stop()
             return 'failed'
         try:
-            health = json.loads(call(self.url, self.token, '/v1/health')[2])
+            code, _, health = call(self.url, self.token, '/v1/health')
+            if code != 200:  # another program has the port; the service will stop when it finds out
+                return 'starting'
+            if not self.warming:
+                call(self.url, self.token, '/v1/warm', b'')
+                self.warming = True
         except OSError:
             return 'starting'
-        if not self.warming:
-            self.warming = True
-            call(self.url, self.token, '/v1/warm', b'')
-        self.ready = health['text_encoder']['loaded']
+        self.ready = json.loads(health)['text_encoder']['loaded']
         return 'ready' if self.ready else 'loading'
 
     def tail(self):

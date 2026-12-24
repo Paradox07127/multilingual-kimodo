@@ -42,11 +42,13 @@ def main(tmr_dir, sentences, teacher, *named):
         with np.load(Path(folder, 'joints.npz')) as z:
             for lang in LANGUAGES:
                 found = [hits(tmr.motions([tmr_input(m, 30) for m in z[key]]), texts) for key in z.files if key.startswith(lang)]
+                if not found:  # the original encoder has only English
+                    continue
                 share[name, lang] = np.mean(found, 0)
                 print(name, lang, interval(share[name, lang], groups), flush=True)
     first = named[0].split('=', 1)[0]
     for name, lang in share:
-        if name != first:
+        if name != first and (first, lang) in share:
             print(f'{first} minus {name}', lang, interval(share[first, lang] - share[name, lang], groups))
 
 
