@@ -1,0 +1,4 @@
+Meta Llama 3 is licensed under the Meta Llama 3 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.
+
+This model is a modified version of jina-embeddings-v5-text-nano by Jina AI (CC BY-NC 4.0): LoRA weights were trained and merged,
+a connector to 4096 numbers and two small heads were added, and the result was quantized to 8 bits.
