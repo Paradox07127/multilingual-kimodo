@@ -53,6 +53,7 @@ export function draw(canvas, names, motion, time, yaw, {reach, top}) {
   g.save();
   g.clip();
   g.strokeStyle = color('grid');
+  g.lineWidth = 1.5;
   g.beginPath();
   const cells = Math.ceil(reach / GRID) + 1, far = reach + 1;
   for (let n = -cells; n <= cells; n++) {

@@ -69,7 +69,10 @@ export function toBvh({frames, joints, rotations}, {names, parents, neutral}) {
       // In the parent's frame: the parent's rotation turned back, times this one.
       const r = (a, b) => parents[j] < 0 ? rotations[own + a * 3 + b] : [0, 1, 2].reduce((s, k) => s + rotations[up + k * 3 + a] * rotations[own + k * 3 + b], 0);
       if (parents[j] < 0) values.push(...[0, 1, 2].map(k => joints[(f * JOINTS + j) * 3 + k] * 100));
-      values.push(Math.atan2(-r(0, 1), r(1, 1)) * degrees, Math.asin(Math.max(-1, Math.min(1, r(2, 1)))) * degrees, Math.atan2(-r(2, 0), r(2, 2)) * degrees);
+      const x = Math.asin(Math.max(-1, Math.min(1, r(2, 1))));
+      // At 90 degrees about X, Z and Y turn about the same axis: Z takes both.
+      const [z, y] = Math.abs(r(2, 1)) > 1 - 1e-6 ? [Math.atan2(r(1, 0), r(0, 0)), 0] : [Math.atan2(-r(0, 1), r(1, 1)), Math.atan2(-r(2, 0), r(2, 2))];
+      values.push(z * degrees, x * degrees, y * degrees);
     }
     text.push(line(values));
   }

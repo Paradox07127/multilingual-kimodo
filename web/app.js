@@ -114,7 +114,9 @@ const post = (path, body) => fetch(path, {method: 'POST', headers: {'Content-Typ
 async function ready(model, encoder) {
   const from = Date.now();
   for (;;) {
-    const {state: now, error} = (await json('api/status')).services[`${model}/${encoder}`];
+    const status = await json('api/status'), service = status.services[`${model}/${encoder}`];
+    if (!service) throw status.error ? Error(status.error) : 'stopped';
+    const {state: now, error} = service;
     if (now === 'ready') return;
     if (now === 'failed') throw Error(error);
     const seconds = Math.round((Date.now() - from) / 1000);
@@ -133,7 +135,7 @@ async function generate(encoder, model, prompt, seconds, seed) {
   if (answer.status === 504) throw 'slow';
   if (!answer.ok) throw Error((await answer.json()).error);
   const npz = await answer.arrayBuffer(), ms = +answer.headers.get('X-Generate-Ms') + +answer.headers.get('X-Encode-Ms');
-  Object.assign(sides[encoder], {note: null, clip: {motion: framed(fromNpz(npz)), npz, said: prompt, model, about: x => `${NAMES[model]} · ${x.made(ms, seed)}`}});
+  Object.assign(sides[encoder], {note: null, clip: {motion: framed(fromNpz(npz)), npz, said: prompt, model, about: x => `${NAMES[model]} · ${x.made(ms)}`}});
   state.time = 0;
   state.playing = true;
 }
@@ -145,7 +147,7 @@ $('controls').addEventListener('submit', async event => {
   state.busy = true;
   const {model} = state, prompt = $('prompt').value.trim(), seconds = +$('seconds').value, seed = +$('seed').value;
   const usable = shown().filter(e => state.status.encoders[e]);
-  for (const e of ENCODERS) Object.assign(sides[e], {clip: null, note: usable.includes(e) ? x => x.waiting : x => x.noEncoder[e]});
+  for (const e of ENCODERS) Object.assign(sides[e], {clip: null, note: usable.includes(e) ? x => x.waiting : x => state.status.encoders[e] ? x.notAsked : x.noEncoder[e]});
   render();
   const failed = (e, error) => {
     console.error(error);
@@ -178,7 +180,8 @@ function loop(now) {
   const time = Math.min(state.time, all - 1), clips = shown().map(e => sides[e].clip?.motion).filter(Boolean);
   const box = {reach: Math.max(.6, ...clips.map(c => c.reach)), top: Math.max(1.8, ...clips.map(c => c.top))};
   for (const e of shown()) draw(sides[e].figure.querySelector('canvas'), skeleton.names, sides[e].clip?.motion, time, state.yaw, box);
-  if (state.playing) { $('time').max = all - 1; $('time').value = time; }
+  $('time').max = all - 1;
+  $('time').value = time;
   $('clock').textContent = t().clock(time / FPS, all / FPS);
   requestAnimationFrame(loop);
 }
@@ -189,7 +192,6 @@ $('play').onclick = () => {
   render();
 };
 $('time').oninput = () => {
-  $('time').max = frames() - 1;
   state.playing = false;
   state.time = +$('time').value;
   render();

@@ -59,8 +59,8 @@ output { font-weight: 400; font-variant-numeric: tabular-nums; }
 
 #stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 20px; }
 figure { margin: 0; }
-figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding-bottom: 6px; }
-.about { color: var(--soft); font-size: 14px; }
+figcaption { display: grid; padding-bottom: 6px; }
+.about { color: var(--soft); font-size: 14px; min-height: 1.6em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stage { position: relative; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 canvas { display: block; width: 100%; height: clamp(280px, 46vh, 420px); cursor: grab; touch-action: pan-y; }
 .note { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; margin: 0; padding: 20px; max-width: none; background: color-mix(in srgb, var(--paper) 86%, transparent); white-space: pre-line; overflow: auto; overflow-wrap: anywhere; }

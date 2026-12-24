@@ -48,6 +48,16 @@ test('the BVH file moves its joints to where the recording has them', () => {
   }
 });
 
+test('a limb turned by exactly 90 degrees about X, where two of the angles merge, keeps its direction', () => {
+  const [c, s] = [Math.SQRT1_2, Math.SQRT1_2], [d, e] = [Math.sqrt(3) / 2, .5]; // 45 degrees about Z, 90 about X, 30 about Y
+  const turn = [c * d - s * e, 0, c * e + s * d, s * d + c * e, 0, s * e - c * d, 0, 1, 0].map(Math.fround);
+  const arm = skeleton.names.map((n, j) => { for (let k = j; k >= 0; k = skeleton.parents[k]) if (skeleton.names[k] === 'LeftArm') return true; return false; });
+  const rotations = Float32Array.from(arm.flatMap(inside => inside ? turn : [1, 0, 0, 0, 1, 0, 0, 0, 1]));
+  const [at] = play(toBvh({frames: 1, joints: new Float32Array(JOINTS * 3), rotations}, skeleton));
+  const [shoulder, elbow] = ['LeftArm', 'LeftForeArm'].map(n => skeleton.neutral[skeleton.names.indexOf(n)]), bone = elbow.map((v, k) => v - shoulder[k]);
+  [0, 1, 2].forEach(k => assert.ok(Math.abs(at.LeftForeArm[k] - at.LeftArm[k] - [0, 1, 2].reduce((sum, i) => sum + turn[k * 3 + i] * bone[i], 0)) < .001));
+});
+
 test('every recording is whole: four seconds, a body on the ground, three languages, both encoders', () => {
   const index = read('index');
   for (const model of ['kimodo', 'ardy'])
