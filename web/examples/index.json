@@ -1,0 +1,50 @@
+{
+ "date": "2026-12-24",
+ "seed": 0,
+ "seconds": 4,
+ "sentences": [
+  {
+   "zh": "挥挥右手，打个招呼",
+   "ja": "右手を振って挨拶する",
+   "en": "A person waves hello with their right hand."
+  },
+  {
+   "zh": "往前走几步，然后转身",
+   "ja": "前に数歩歩いて、振り返る",
+   "en": "A person walks forward a few steps, then turns around."
+  },
+  {
+   "zh": "用右手摸一下左肩",
+   "ja": "右手で左の肩に触れる",
+   "en": "A person touches their left shoulder with their right hand."
+  },
+  {
+   "zh": "蹲下来，再慢慢站起来",
+   "ja": "しゃがんで、ゆっくり立ち上がる",
+   "en": "A person squats down, then slowly stands up."
+  },
+  {
+   "zh": "开心地跳舞",
+   "ja": "楽しそうに踊る",
+   "en": "A person dances happily."
+  },
+  {
+   "zh": "先抬起左臂，再抬起右臂",
+   "ja": "左腕を上げてから、右腕を上げる",
+   "en": "A person raises the left arm and then the right arm.",
+   "weak": "order"
+  },
+  {
+   "zh": "捧腹大笑",
+   "ja": "お腹を抱えて笑う",
+   "en": "A person holds their belly and laughs hard.",
+   "weak": "phrase"
+  },
+  {
+   "zh": "跳两下",
+   "ja": "2回ジャンプする",
+   "en": "A person jumps twice.",
+   "weak": "count"
+  }
+ ]
+}

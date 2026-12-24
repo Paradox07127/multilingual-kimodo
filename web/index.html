@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multilingual Kimodo</title>
+<meta name="description" content="Write a movement in Chinese, Japanese or English and watch a skeleton do it.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="wide top">
+  <strong>Multilingual Kimodo</strong>
+  <div class="segment" id="ui-language" role="group" aria-label="界面语言 / Interface language"><button data-value="zh" lang="zh">中文</button><button data-value="en" lang="en">English</button></div>
+</header>
+
+<main>
+<section class="wide" id="tool" aria-labelledby="tool-title">
+  <h1 id="tool-title"><span data-l="zh">写一句话，看它动起来</span><span data-l="en">Write a sentence, watch it move</span></h1>
+  <p id="mode" role="status"></p>
+  <div class="bench">
+    <form id="controls"><fieldset id="fields">
+      <div class="field"><label for="sentence"><span data-l="zh">示例句子</span><span data-l="en">Example sentence</span></label><select id="sentence"></select></div>
+      <div class="field"><span class="label" id="spoken-label"><span data-l="zh">用哪种语言说</span><span data-l="en">Language of the sentence</span></span><div class="segment" id="spoken" role="group" aria-labelledby="spoken-label"><button type="button" data-value="zh" lang="zh">中文</button><button type="button" data-value="ja" lang="ja">日本語</button><button type="button" data-value="en" lang="en">English</button></div></div>
+      <div class="field live"><label for="prompt"><span data-l="zh">或者写你自己的</span><span data-l="en">Or write your own</span></label><textarea id="prompt" rows="2" maxlength="300" required></textarea></div>
+      <div class="field"><span class="label" id="model-label"><span data-l="zh">动作模型</span><span data-l="en">Motion model</span></span><div class="segment" id="model" role="group" aria-labelledby="model-label"><button type="button" data-value="kimodo">Kimodo</button><button type="button" data-value="ardy">ARDY</button></div></div>
+      <div class="pair live">
+        <div class="field"><label for="seconds"><span data-l="zh">时长</span><span data-l="en">Length</span> <output id="seconds-text" for="seconds"></output></label><input type="range" id="seconds" min="2" max="10" step="0.5" value="4"></div>
+        <div class="field"><label for="seed"><span data-l="zh">种子</span><span data-l="en">Seed</span></label><div class="joined"><input type="number" id="seed" min="0" max="4294967295" step="1" value="0" required><button type="button" id="reseed"><span data-l="zh">换一个</span><span data-l="en">New</span></button></div></div>
+      </div>
+      <label class="check"><input type="checkbox" id="compare" checked><span data-l="zh">并排看我们 app 现在的做法</span><span data-l="en">Show how our app does it today</span></label>
+      <button class="main live" id="generate"><span data-l="zh">生成动作</span><span data-l="en">Generate</span></button>
+    </fieldset></form>
+    <div class="show">
+      <div id="stages">
+        <figure data-encoder="multilingual"><figcaption><strong data-l="zh">新编码器：直接读</strong><strong data-l="en">New: as typed</strong><span class="about"></span></figcaption><div class="stage"><canvas tabindex="0" role="img"></canvas><p class="note" role="status"></p></div><div class="save"></div></figure>
+        <figure data-encoder="translating"><figcaption><strong data-l="zh">app 现在：先翻译</strong><strong data-l="en">Now: translated</strong><span class="about"></span></figcaption><div class="stage"><canvas tabindex="0" role="img"></canvas><p class="note" role="status"></p></div><div class="save"></div></figure>
+      </div>
+      <div class="play"><button type="button" id="play"></button><input type="range" id="time" min="0" max="1" step="any" value="0"><output id="clock" for="time"></output></div>
+      <p class="key"><span class="left" data-l="zh">蓝：人物自己的左边</span><span class="left" data-l="en">Blue: the person's own left</span><span class="right" data-l="zh">红：右边</span><span class="right" data-l="en">Red: right</span><span data-l="zh">左右拖动画面转视角</span><span data-l="en">Drag a picture sideways to turn it</span><span data-l="zh">BVH 文件可以用 Blender 打开</span><span data-l="en">BVH files open in Blender</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="wide" aria-labelledby="how-title">
+  <h2 id="how-title"><span data-l="zh">把 80 亿参数的“读句子”换成 2.1 亿</span><span data-l="en">From 8 billion parameters to 210 million, for reading one sentence</span></h2>
+  <div class="flow" role="img" aria-labelledby="flow-text">
+    <div class="lane"><span class="box"><b data-l="zh">英文句子</b><b data-l="en">English sentence</b></span><span class="box teacher"><b data-l="zh">原版编码器</b><b data-l="en">Original encoder</b><small data-l="zh">Llama 3 8B，80 亿参数</small><small data-l="en">Llama 3 8B, 8 billion parameters</small></span><span class="box"><b data-l="zh">4096 个数</b><b data-l="en">4096 numbers</b></span></div>
+    <div class="copy"><span data-l="zh">训练：让下面这行的数，尽量等于上面这行</span><span data-l="en">Training: make the numbers below match the ones above</span></div>
+    <div class="lane"><span class="box"><b data-l="zh">同一句的中、日、英文</b><b data-l="en">The same in Chinese, Japanese, English</b></span><span class="box student"><b data-l="zh">新编码器</b><b data-l="en">New encoder</b><small data-l="zh">Jina 小底模，2.1 亿参数</small><small data-l="en">Small Jina model, 210 million</small></span><span class="box"><b data-l="zh">4096 个数</b><b data-l="en">4096 numbers</b></span><span class="box"><b>Kimodo / ARDY</b><small data-l="zh">NVIDIA 的动作模型，没有改动</small><small data-l="en">NVIDIA's motion models, unchanged</small></span></div>
+  </div>
+  <p id="flow-text" class="hidden"><span data-l="zh">原版编码器把英文句子变成 4096 个数。新编码器读同一句的中文、日文或英文，学着给出同样的 4096 个数，再交给没有改动的动作模型。</span><span data-l="en">The original encoder turns an English sentence into 4096 numbers. The new encoder reads the same sentence in Chinese, Japanese or English, learns to give the same 4096 numbers, and hands them to the unchanged motion models.</span></p>
+  <div class="columns">
+    <div><h3><span data-l="zh">为什么能换小</span><span data-l="en">Why small is enough</span></h3><p data-l="zh">动作模型只认那 4096 个数，不管是谁算的。所以不用重训动作模型，只要一个小模型学会给出同样的数。</p><p data-l="en">The motion models only see those 4096 numbers, not who made them. So they need no new training: a small model has to learn to give the same numbers.</p></div>
+    <div><h3><span data-l="zh">为什么能直接读中日文</span><span data-l="en">Why it reads Chinese and Japanese</span></h3><p data-l="zh">底模本来就认识多种语言。训练时，同一句话的中文、日文和英文都对着英文原句的那组数学，所以三种说法落到同一个地方，不用先翻译。</p><p data-l="en">The base model already knows many languages. In training, the Chinese, Japanese and English of a sentence all aim at the numbers of the English one, so the three end up in the same place, with no translation step.</p></div>
+    <div><h3><span data-l="zh">训练数据</span><span data-l="en">Training data</span></h3><p data-l="zh">100,969 句英文动作描述，来自 HumanML3D 的文字和 NVIDIA 的 SEED 时间线标注。其中 97,229 句用本地的 Qwen4-35B 各译成一句中文、一句日文；规则检查左右、方向和次数，不合格的重译或丢掉。没有用到动作数据。</p><p data-l="en">100,969 English movement descriptions from HumanML3D's texts and NVIDIA's SEED timeline annotations. A local Qwen4-35B put 97,229 of them into one Chinese and one Japanese sentence each; rules check sides, directions and counts, and what fails is translated again or dropped. No motion data is used.</p></div>
+    <div><h3><span data-l="zh">怎么评测</span><span data-l="en">How it is tested</span></h3><p data-l="zh">主要看“认回原句”：用一段生成的动作，去 300 句话里找它自己那一句，找对算一分。另外直接量骨架，例如右手有没有真的摸到左肩。</p><p data-l="en">Mainly by finding the sentence again: a generated motion has to pick its own sentence out of 300. And by measuring the skeleton: did the right hand really reach the left shoulder?</p></div>
+  </div>
+</section>
+
+<section class="wide" aria-labelledby="numbers-title">
+  <h2 id="numbers-title"><span data-l="zh">比先翻译的做法准，还没追平原版</span><span data-l="en">Better than translating first, not yet level with the original</span></h2>
+  <div class="scroll"><table>
+    <caption><span data-l="zh">认回原句的比例（%），越高越好。Kimodo / ARDY</span><span data-l="en">Own sentence found again (%), higher is better. Kimodo / ARDY</span></caption>
+    <thead><tr><td></td><th scope="col"><span data-l="zh">英文</span><span data-l="en">English</span></th><th scope="col"><span data-l="zh">中文</span><span data-l="en">Chinese</span></th><th scope="col"><span data-l="zh">日文</span><span data-l="en">Japanese</span></th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span data-l="zh">原版编码器，读英文原句</span><span data-l="en">Original encoder, reading the English</span></th><td>55.6 / 51.5</td><td>—</td><td>—</td></tr>
+      <tr class="ours"><th scope="row"><span data-l="zh">新编码器，直接读</span><span data-l="en">New encoder, as typed</span></th><td>53.9 / 48.4</td><td>49.0 / 44.7</td><td>50.9 / 45.4</td></tr>
+      <tr><th scope="row"><span data-l="zh">app 现在的做法，中日文先翻译</span><span data-l="en">Our app today, translating first</span></th><td>51.2 / 46.0</td><td>42.8 / 40.1</td><td>40.0 / 36.4</td></tr>
+    </tbody></table></div>
+  <p class="source"><span data-l="zh">2026-12-23，工作站（NVIDIA 显卡）；300 个意思，每句 4 个种子，这批考题只用过一次。新编码器是压到 8 位的版本。日文对照用的翻译提示改成了“日文”，和 app 原样不同。来源：training/RESULTS.md</span><span data-l="en">2026-12-23, workstation with an NVIDIA GPU; 300 meanings, 4 seeds each, a test set opened once. The new encoder is the 8-bit version. For Japanese the translator's instructions were changed to say Japanese, unlike in the app. Source: training/RESULTS.md</span></p>
+  <div class="scroll"><table>
+    <caption><span data-l="zh">在 Mac 上读一句话</span><span data-l="en">Reading one sentence on a Mac</span></caption>
+    <thead><tr><td></td><th scope="col"><span data-l="zh">多占的内存</span><span data-l="en">Memory added</span></th><th scope="col"><span data-l="zh">每句用时</span><span data-l="en">Time per sentence</span></th></tr></thead>
+    <tbody>
+      <tr class="ours"><th scope="row"><span data-l="zh">新编码器，8 位</span><span data-l="en">New encoder, 8-bit</span></th><td>354 MB</td><td>3 ms</td></tr>
+      <tr><th scope="row"><span data-l="zh">app 现在的编码器，不算翻译模型</span><span data-l="en">Our app’s encoder today, without its translator</span></th><td>1,525 MB</td><td>16.6 ms</td></tr>
+    </tbody></table></div>
+  <p class="source"><span data-l="zh">2026-12-23 / 24，Apple M5 Max。内存量了三次：424、354、354 MB，第一次机器正忙。来源：training/RESULTS.md</span><span data-l="en">2026-12-23 / 24, Apple M5 Max. Memory was measured three times: 424, 354 and 354 MB, the first on a busy machine. Source: training/RESULTS.md</span></p>
+</section>
+
+<section class="wide" aria-labelledby="get-title">
+  <h2 id="get-title"><span data-l="zh">下载和安装</span><span data-l="en">Download and install</span></h2>
+  <p data-l="zh">现在能装的是动作模型和先翻译的做法，需要 Apple 芯片的 Mac 和 Python 3.12。在这个项目的文件夹里运行：</p>
+  <p data-l="en">What you can install today is the motion models and the translate-first way. It takes a Mac with Apple silicon and Python 3.12. In this project's folder, run:</p>
+  <pre><code>python3.12 motion/setup_mac.py runtime --kimodo
+python3 demo.py</code></pre>
+  <p data-l="zh">Windows（NVIDIA 显卡，驱动 580 以上）用 motion/setup_windows.py 安装，再用 demo.py --connect 连接。这一路按代码写成，没有在 Windows 上跑过。</p>
+  <p data-l="en">On Windows (NVIDIA GPU, driver 580 or newer), install with motion/setup_windows.py, then connect with demo.py --connect. This path is written from the code and has not been run on Windows.</p>
+  <div class="scroll"><table class="text">
+    <thead><tr><th scope="col"><span data-l="zh">内容</span><span data-l="en">What</span></th><th scope="col"><span data-l="zh">从哪里下</span><span data-l="en">From</span></th><th scope="col"><span data-l="zh">大小</span><span data-l="en">Size</span></th><th scope="col"><span data-l="zh">许可</span><span data-l="en">License</span></th></tr></thead>
+    <tbody>
+      <tr class="ours"><th scope="row"><span data-l="zh">新编码器的权重</span><span data-l="en">The new encoder's weights</span></th><td><span data-l="zh">还没有公开</span><span data-l="en">Not published yet</span></td><td>242 MB</td><td>CC BY-NC 4.0<span data-l="zh">，另加 Llama 3 许可</span><span data-l="en">, plus the Llama 3 license</span></td></tr>
+      <tr class="ours"><th scope="row"><span data-l="zh">训练数据：中日文译文和划分</span><span data-l="en">Training data: translations and split</span></th><td><span data-l="zh">还没有公开</span><span data-l="en">Not published yet</span></td><td>—</td><td>CC BY 4.0</td></tr>
+      <tr><th scope="row">ARDY</th><td><a href="https://huggingface.co/nvidia/ARDY-SOMA-RP-30FPS-KimodoRep-Horizon60">nvidia/ARDY-SOMA-RP-30FPS-KimodoRep-Horizon60</a></td><td>0.77 GB</td><td><span data-l="zh">NVIDIA 开放模型许可</span><span data-l="en">NVIDIA Open Model License</span></td></tr>
+      <tr><th scope="row">Kimodo</th><td><a href="https://huggingface.co/nvidia/Kimodo-SOMA-RP-v1.2">nvidia/Kimodo-SOMA-RP-v1.2</a></td><td>1.13 GB</td><td><span data-l="zh">NVIDIA 开放模型许可</span><span data-l="en">NVIDIA Open Model License</span></td></tr>
+      <tr><th scope="row"><span data-l="zh">先翻译的做法：编码器</span><span data-l="en">Translate-first: encoder</span></th><td><a href="https://huggingface.co/Qwen/Qwen3-Embedding-0.6B">Qwen/Qwen3-Embedding-0.6B</a>, <a href="https://huggingface.co/ubaada/kimodo-qwen3-0.6b-adapter">ubaada/kimodo-qwen3-0.6b-adapter</a></td><td>1.28 GB</td><td>Apache-2.0</td></tr>
+      <tr><th scope="row"><span data-l="zh">先翻译的做法：翻译模型</span><span data-l="en">Translate-first: translator</span></th><td><a href="https://huggingface.co/Qwen/Qwen3.5-2B">Qwen/Qwen3.5-2B</a></td><td>4.57 GB<span data-l="zh">，装好后占 1.9 GB</span><span data-l="en">, 1.9 GB once installed</span></td><td>Apache-2.0</td></tr>
+    </tbody></table></div>
+</section>
+
+<section class="wide" aria-labelledby="limits-title">
+  <h2 id="limits-title"><span data-l="zh">还做不好的，和用了谁的东西</span><span data-l="en">What it gets wrong, and whose work it stands on</span></h2>
+  <ul data-l="zh">
+    <li><b>没有过我们自己定的验收线。</b>要求是：按 95% 区间最差的一端算，中文、日文比自己的英文低不超过 5 个百分点。实际最差低 8.1（中文）和 6.1（日文）。</li>
+    <li><b>分不清先后。</b>“先抬左臂再抬右臂”这类句子，200 次里英文对 15 次、中文 22 次、日文 3 次；原版编码器对 104 次。</li>
+    <li><b>中日文的日常短语偏弱。</b>“捧腹大笑”这类 50 句，中文认回 31.5 / 29.0，日文 42.0 / 32.5；原版读英文是 58.0 / 55.5（Kimodo / ARDY）。</li>
+    <li><b>数不清次数。</b>“跳两下”在 Kimodo 上，原版编码器 20 次也只对 1 次，所以换编码器解决不了。</li>
+    <li>动作自不自然、脚会不会滑，还没有请人看过打分。</li>
+  </ul>
+  <ul data-l="en">
+    <li><b>It has not passed the line we set ourselves.</b> At the worst end of the 95% interval, Chinese and Japanese may be at most 5 points below its own English. They are up to 8.1 (Chinese) and 6.1 (Japanese) below.</li>
+    <li><b>It mixes up what comes first.</b> For sentences like “raises the left arm and then the right arm”, it is right 15 times in 200 in English, 22 in Chinese and 3 in Japanese; the original encoder 104 times.</li>
+    <li><b>Everyday Chinese and Japanese phrases are weak.</b> On 50 phrases like 捧腹大笑 (to laugh holding one's belly), Chinese scores 31.5 / 29.0 and Japanese 42.0 / 32.5; the original reading English scores 58.0 / 55.5 (Kimodo / ARDY).</li>
+    <li><b>It cannot count.</b> “Jumps twice” on Kimodo is right once in 20 with the original encoder too, so another encoder does not fix it.</li>
+    <li>Nobody has yet rated how natural the motions look, or whether feet slide.</li>
+  </ul>
+  <p data-l="zh">动作模型 Kimodo 和 ARDY 是 NVIDIA 的；底模是 Jina AI 的 jina-embeddings-v5-text-nano；训练学的是用 Meta Llama 3 做的 LLM2Vec 的输出；英文句子来自 HumanML3D 和 NVIDIA 的 SEED 时间线标注。我们和 NVIDIA、Meta、Jina AI 没有隶属关系，他们也没有为这个项目背书。</p>
+  <p data-l="en">The motion models Kimodo and ARDY are NVIDIA's; the base model is Jina AI's jina-embeddings-v5-text-nano; training follows the output of LLM2Vec, made with Meta Llama 3; the English sentences come from HumanML3D and NVIDIA's SEED timeline annotations. We are not affiliated with NVIDIA, Meta or Jina AI, and they do not endorse this project.</p>
+  <p><strong>Built with Meta Llama 3</strong></p>
+</section>
+</main>
+</body>
+</html>
