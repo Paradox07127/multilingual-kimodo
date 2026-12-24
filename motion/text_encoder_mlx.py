@@ -174,18 +174,20 @@ class LazyTextEncoder:
                 self._encoder = None
 
 
-def lazy_text_encoder(kind, model, projection, translate_model, llama_server, device, idle_s, embed_cache):
-    """The text encoder of server.py's --text-encoder kind, loaded on the first prompt missing from embed_cache."""
-    if kind == 'multilingual':
+def lazy_text_encoder(device, text_encoder, text_model, text_projection=None, translate_model=None, llama_server=None,
+                      text_idle_s=IDLE_S, embed_cache=None):
+    """text_encoder: adapter (Qwen3-Embedding-0.6B in torch, translate_model an MLX Qwen3.5), llama (a Qwen3-8B GGUF in a
+    process of llama_server) or multilingual (text_model alone, in MLX); loaded on the first prompt missing from embed_cache."""
+    if text_encoder == 'multilingual':
         from text_encoder_multilingual import LazyMultilingualEncoder, MultilingualEncoder
-        return LazyMultilingualEncoder(functools.partial(MultilingualEncoder, model), idle_s)
-    if kind == 'adapter':
+        return LazyMultilingualEncoder(functools.partial(MultilingualEncoder, text_model), text_idle_s)
+    if text_encoder == 'adapter':
         from text_encoder_adapter import AdapterEncoder  # here, so that the first prompt does not wait for transformers
-        load = functools.partial(AdapterEncoder, model, projection, translate_model, device)
+        load = functools.partial(AdapterEncoder, text_model, text_projection, translate_model, device)
     else:
         from text_encoder_llama import LlamaQwen3Encoder
-        load = functools.partial(LlamaQwen3Encoder, llama_server, model, projection)
-    return LazyTextEncoder(load, idle_s, EmbedCache(embed_cache), kind)
+        load = functools.partial(LlamaQwen3Encoder, llama_server, text_model, text_projection)
+    return LazyTextEncoder(load, text_idle_s, EmbedCache(embed_cache), text_encoder)
 
 
 class MLXTranslator:

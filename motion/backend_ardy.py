@@ -3,7 +3,7 @@ space ARDY was trained on. Output is the native SOMA-30 KimodoMotionRep inverse,
 import torch
 
 from backend_common import TEXT_DIM, NoText, SomaBackend, load_on, skip_llm2vec
-from text_encoder_mlx import IDLE_S, lazy_text_encoder
+from text_encoder_mlx import lazy_text_encoder
 
 skip_llm2vec('ardy')
 from ardy import constraints  # noqa: E402
@@ -18,18 +18,14 @@ class ArdyBackend(SomaBackend):
     min_steps = 1
     default_steps = 8
 
-    def __init__(self, device, text_encoder, text_model, text_projection, translate_model=None, llama_server=None,
-                 text_idle_s=IDLE_S, embed_cache=None):
-        """text_encoder: adapter (Qwen3-Embedding-0.6B in torch, translate_model an MLX Qwen3.5), llama (a Qwen3-8B GGUF
-        in a process of llama_server) or multilingual (text_model alone, in MLX); loaded on the first prompt missing from
-        embed_cache."""
+    def __init__(self, device, **text):
+        """text: lazy_text_encoder's arguments."""
         self.device = device
         self.model = load_on(device, lambda d: load_model(self.model_name, device=d, text_encoder=NoText()))
         self.max_steps = int(self.model.diffusion.num_base_steps)
         self.sk = self.model.skeleton
 
-        self._set_text(lazy_text_encoder(text_encoder, text_model, text_projection, translate_model, llama_server, device,
-                                         text_idle_s, embed_cache))
+        self._set_text(lazy_text_encoder(device, **text))
         # The neutral pose, its feet on the ground.
         neutral = self.sk.neutral_joints.to(device).float().clone()
         neutral[:, 1] -= neutral[list(self.sk.foot_joint_idx), 1].min()

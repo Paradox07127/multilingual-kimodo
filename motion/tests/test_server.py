@@ -139,7 +139,7 @@ class MultilingualTextTest(unittest.TestCase):
             def close(self):
                 pass
         self.enterContext(mock.patch.object(text_encoder_multilingual, 'MultilingualEncoder', Model))
-        self.text = lazy_text_encoder('multilingual', 'DIR', None, None, None, 'cpu', 0, None)
+        self.text = lazy_text_encoder('cpu', 'multilingual', 'DIR', text_idle_s=0)
 
     def test_chinese_and_japanese_reach_the_model_as_typed_and_are_read_once(self):
         first = self.text.encode(' 一个人走向门口 ')

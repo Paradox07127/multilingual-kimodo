@@ -249,6 +249,27 @@ def serve(backend, token, host, port, default_steps):
     return ThreadingHTTPServer((host, port), Handler)
 
 
+def text_options(args):
+    """The text encoder's part of the backends' arguments. Its files are looked for here: they load on the first prompt, long
+    after the service reports healthy."""
+    if args.text_encoder == 'multilingual':
+        from text_encoder_multilingual import FILES
+        needed = [args.text_model and Path(args.text_model) / name for name in FILES]
+    else:
+        needed = [args.text_model, args.text_projection, args.translate_model if args.text_encoder == 'adapter' else args.llama_server]
+    if args.text_encoder == 'adapter' and args.text_projection:
+        needed.append(Path(args.text_projection).parent / 'config.json')
+    missing = [str(f) for f in needed if not f or not Path(f).exists()]
+    if missing:
+        sys.exit(f'motion text models missing: {", ".join(missing)}; run the motion setup (setup_mac.py or setup_windows.py) again')
+    cache = args.embed_cache and Path(args.embed_cache)
+    if cache and args.text_encoder != 'multilingual':  # one file per encoder: another quantization, projection or translator embeds differently
+        files = hashlib.sha256('\0'.join((args.text_encoder, args.text_projection, args.translate_model or '')).encode()).hexdigest()[:8]
+        cache = cache.with_name(f'{cache.stem}-{Path(args.text_model).name.removesuffix(".gguf")}-{files}{cache.suffix}')
+    return dict(text_encoder=args.text_encoder, text_model=args.text_model, text_projection=args.text_projection,
+                translate_model=args.translate_model, llama_server=args.llama_server, text_idle_s=args.text_idle_s, embed_cache=cache)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--token-file', required=True)
@@ -257,7 +278,7 @@ def main():
     p.add_argument('--port', type=int, default=48830)
     p.add_argument('--device', choices=('cuda', 'mps', 'cpu'), default='cuda')
     p.add_argument('--default-steps', type=int)
-    text = p.add_argument_group('ardy and both')
+    text = p.add_argument_group('ardy, both, and kimodo with --kimodo-text shared')
     text.add_argument('--text-encoder', choices=('llama', 'adapter', 'multilingual'), default='adapter')
     text.add_argument('--text-model', help='a directory for adapter and multilingual, a GGUF for llama')
     text.add_argument('--text-projection')
@@ -266,6 +287,7 @@ def main():
     text.add_argument('--text-idle-s', type=float, default=IDLE_S, help='the encoder is released after so long unused; 0: never')
     text.add_argument('--embed-cache', help="an .npz file; its name gets the text model's name and a hash of the other text files; multilingual keeps none")
     kimodo = p.add_argument_group('kimodo')
+    kimodo.add_argument('--kimodo-text', choices=('qwen3-8b', 'shared'), default='qwen3-8b', help='shared: the encoder of --text-encoder')
     kimodo.add_argument('--half', choices=('fp16', 'none'), default='none')
     kimodo.add_argument('--fast-sampler', choices=('on', 'off'), default='off')
     kimodo.add_argument('--warm-prompts', help='a JSON list of prompts to encode at start')
@@ -276,31 +298,16 @@ def main():
         sys.exit(f'empty token file: {args.token_file}')
     if args.backend == 'kimodo':
         from backend_kimodo import KimodoBackend
+        from text_encoder_mlx import lazy_text_encoder
         warm = json.loads(Path(args.warm_prompts).read_text(encoding='utf-8')) if args.warm_prompts else []
-        backend = KimodoBackend(args.device, half=args.half, fast_sampler=args.fast_sampler == 'on', warm_prompts=warm, lora=args.lora)
+        backend = KimodoBackend(args.device, half=args.half, fast_sampler=args.fast_sampler == 'on', warm_prompts=warm, lora=args.lora,
+                                text=lazy_text_encoder(device=args.device, **text_options(args)) if args.kimodo_text == 'shared' else None)
     else:
-        # These load on the first prompt, long after the service reports healthy.
-        if args.text_encoder == 'multilingual':
-            from text_encoder_multilingual import FILES
-            needed = [args.text_model and Path(args.text_model) / name for name in FILES]
-        else:
-            needed = [args.text_model, args.text_projection, args.translate_model if args.text_encoder == 'adapter' else args.llama_server]
-        if args.text_encoder == 'adapter' and args.text_projection:
-            needed.append(Path(args.text_projection).parent / 'config.json')
-        missing = [str(f) for f in needed if not f or not Path(f).exists()]
-        if missing:
-            sys.exit(f'motion text models missing: {", ".join(missing)}; run the motion setup (setup_mac.py or setup_windows.py) again')
-        cache = args.embed_cache and Path(args.embed_cache)
-        if cache and args.text_encoder != 'multilingual':  # one file per encoder: another quantization, projection or translator embeds differently
-            files = hashlib.sha256('\0'.join((args.text_encoder, args.text_projection, args.translate_model or '')).encode()).hexdigest()[:8]
-            cache = cache.with_name(f'{cache.stem}-{Path(args.text_model).name.removesuffix(".gguf")}-{files}{cache.suffix}')
         if args.backend == 'both':
             from backend_both import BothBackend as Backend
         else:
             from backend_ardy import ArdyBackend as Backend
-        backend = Backend(args.device, text_encoder=args.text_encoder, text_model=args.text_model, text_projection=args.text_projection,
-                          translate_model=args.translate_model, llama_server=args.llama_server, text_idle_s=args.text_idle_s,
-                          embed_cache=cache)
+        backend = Backend(args.device, **text_options(args))
     server = serve(backend, token, args.host, args.port, args.default_steps or backend.default_steps)
     print(f'listening on {args.host}:{args.port} model {backend.model_name} device {args.device}', flush=True)
     server.serve_forever()
