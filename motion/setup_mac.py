@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Deploys the motion service on an Apple Silicon Mac, for run_mac.sh.
 
-usage: python3 setup_mac.py DIR [--kimodo]
+usage: python3 setup_mac.py DIR [--kimodo] [--compare]
 Makes DIR/venv (this Python 3.12's venv with requirements-mac.lock and ARDY) and DIR/models:
-ARDY-SOMA-RP-30FPS-KimodoRep-Horizon60, Qwen3-Embedding-0.6B with the kimodo-qwen3-0.6b adapter (the text encoder) and
-Qwen3.5-2B converted to MLX 8-bit (the translator for Chinese prompts). --kimodo adds Kimodo-SOMA-RP-v1.2 (1.1 GB), for
-run_mac.sh with --backend both. Files already in place are kept, so a failed run can be repeated. Prints the command
-run_mac.sh is started with.
+ARDY-SOMA-RP-30FPS-KimodoRep-Horizon60 and our text encoder. --kimodo adds Kimodo-SOMA-RP-v1.2 (1.1 GB), for run_mac.sh
+with --backend both. --compare adds what the page compares our encoder with: Qwen3-Embedding-0.6B with the
+kimodo-qwen3-0.6b adapter, and Qwen3.5-2B converted to MLX 8-bit, the translator before it (6 GB to download). Files already
+in place are kept, so a failed run can be repeated. Prints the command run_mac.sh is started with.
 """
 import argparse
 import os
@@ -14,6 +14,8 @@ import shutil
 import sys
 from pathlib import Path
 
+# Our encoder. A release is a tag that says its day; it gets a folder of its own, and demo.py and run_mac.sh take the newest.
+ENCODER = ('Iridium-193/Multilingual-kimodo', '2026-12-24')
 EMBEDDING = ('Qwen/Qwen3-Embedding-0.6B', '97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3')
 ADAPTER = ('ubaada/kimodo-qwen3-0.6b-adapter', '96a6b9eb31a396d2c3600e874cada0a82a0ea94d')
 KIMODO_CODE = 'https://github.com/nv-tlabs/kimodo/archive/e1c219c99b4b94ba48be1fb6a1cbc64ecee4c954.tar.gz'
@@ -27,10 +29,11 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('dir')
     p.add_argument('--kimodo', action='store_true')
+    p.add_argument('--compare', action='store_true')
     args = p.parse_args()
     here = Path(__file__).resolve().parent
     sys.path.insert(0, str(here))
-    from setup_windows import ARDY_CODE, ARDY_MODEL, fail, fetch_hf, fetch_hf_repo, make_venv, run
+    from setup_windows import ARDY_CODE, ARDY_MODEL, fail, fetch_hf_repo, make_venv, run
     if sys.platform != 'darwin' or os.uname().machine != 'arm64':
         fail('this sets up an Apple Silicon Mac; on Windows use setup_windows.py')
     if sys.version_info[:2] != (3, 12):
@@ -50,6 +53,17 @@ def main():
             env={**os.environ, 'SKIP_MOTION_CORRECTION_IN_SETUP': '1'})
         fetch_hf_repo(*KIMODO_MODEL, models / KIMODO_MODEL[0].split('/')[1])
 
+    fetch_hf_repo(*ENCODER, models / '-'.join((ENCODER[0].split('/')[1], ENCODER[1])))
+    if args.compare:
+        translate_first(models, python)
+
+    print('\nready. Local command for the motion service (TOKEN_FILE is a text file with a password of your choice):')
+    print(f'"{here / "run_mac.sh"}" "{python}" "{models}" "TOKEN_FILE" 48932' + (' --backend both' if args.kimodo else ''))
+
+
+def translate_first(models, python):
+    """The encoder that reads only English, and the translator before it."""
+    from setup_windows import fetch_hf, fetch_hf_repo, run
     fetch_hf_repo(*EMBEDDING, models / EMBEDDING[0].split('/')[1])
     for name in ('adapter.safetensors', 'config.json'):
         fetch_hf(*ADAPTER, name, models / ADAPTER[0].split('/')[1] / name)
@@ -71,9 +85,6 @@ def main():
             shutil.rmtree(source)
         else:
             print(f'kept {source}: this setup did not download it and no longer needs it')
-
-    print('\nready. Local command for the motion service (TOKEN_FILE holds the token entered in the settings):')
-    print(f'"{here / "run_mac.sh"}" "{python}" "{models}" "TOKEN_FILE" 48830' + (' --backend both' if args.kimodo else ''))
 
 
 if __name__ == '__main__':

@@ -150,6 +150,8 @@ def main():
 
     server = models / 'llama.cpp' / 'llama-server.exe'
     if not server.exists():
+        if server.parent.exists():
+            fail(f'{server.parent} has no {server.name}; move that folder away and run this again')
         archive = models / LLAMA[0].rsplit('/', 1)[1]
         fetch(LLAMA[0], archive, LLAMA[1])
         part = server.parent.with_name(server.parent.name + '.part')
@@ -161,14 +163,12 @@ def main():
         if not (part / server.name).exists():
             shutil.rmtree(part)
             fail(f'{LLAMA[0]} has no llama-server.exe at its top level')
-        if server.parent.exists():  # left by an extraction that stopped before llama-server.exe
-            shutil.rmtree(server.parent)
         part.rename(server.parent)
 
     bat = Path(__file__).resolve().parent / 'run_windows.bat'
     extra = '' if args.quant == 'Q4_K_M' else f' --text-model "{models / f"Qwen3-8B-{args.quant}.gguf"}"'
-    print('\nready. Local command for the motion service (TOKEN_FILE holds the token entered in the settings):')
-    print(f'"{bat}" "{python}" "{models}" "TOKEN_FILE" 48830{extra}')
+    print('\nready. Local command for the motion service (TOKEN_FILE is a text file with a password of your choice):')
+    print(f'"{bat}" "{python}" "{models}" "TOKEN_FILE" 48932{extra}')
 
 
 if __name__ == '__main__':

@@ -20,8 +20,8 @@ DISK_CACHE = 4096
 WRITE_DELAY_S = 10.0  # a new embedding reaches the cache file at most this long after it was made
 IDLE_S = 900.0
 MAX_TOKENS = 512
-CJK = re.compile(r'[\u3400-\u9fff]')
-# The text encoders and the motion model only know English captions: a prompt with Chinese is translated before it is embedded.
+CJK = re.compile(r'[\u3040-\u30ff\u3400-\u9fff]')
+# The text encoders and the motion model only know English captions: a prompt in Chinese or Japanese is translated before it is embedded.
 TRANSLATE_SYSTEM = (
     "You translate a Chinese description of a human body motion into English for a text-to-motion model.\n"
     "Rules: write one plain English sentence that starts with 'A person'. Translate only what is said: never add a side "

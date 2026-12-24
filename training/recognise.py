@@ -16,6 +16,7 @@ LANGUAGES = ('en', 'zh', 'ja')
 def hits(motions, texts):
     """Whether motion i is nearest to text i, of unit vectors [N, D] each; a tie counts as half a place."""
     scores = motions @ texts.T
+    assert np.isfinite(scores).all()
     own = np.diag(scores)[:, None]
     return (scores > own).sum(1) + ((scores == own).sum(1) - 1) / 2 < 1
 

@@ -27,6 +27,8 @@ Checked on 2026-12-24. This is our reading of the licenses, not legal advice.
 
 Python packages and their versions are in `motion/requirements-mac.lock` and `training/requirements.lock`.
 
+The setup also downloads our own encoder, [Iridium-193/Multilingual-kimodo](https://huggingface.co/Iridium-193/Multilingual-kimodo), under CC BY-NC 4.0.
+
 ## Used in training
 
 | What | License | What it means here |

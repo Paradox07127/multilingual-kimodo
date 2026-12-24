@@ -1,16 +1,15 @@
-/* Typed, so that stage.js reads the color in use and not the light-dark() text. */
-@property --body { syntax: "<color>"; inherits: true; initial-value: gray; }
-@property --left { syntax: "<color>"; inherits: true; initial-value: gray; }
-@property --right { syntax: "<color>"; inherits: true; initial-value: gray; }
-@property --floor { syntax: "<color>"; inherits: true; initial-value: gray; }
-@property --grid { syntax: "<color>"; inherits: true; initial-value: gray; }
+/* Typed, so that robot.js reads the color in use and not the light-dark() text. */
+@property --robot-left { syntax: "<color>"; inherits: true; initial-value: gray; }
+@property --robot-right { syntax: "<color>"; inherits: true; initial-value: gray; }
+@property --robot-floor { syntax: "<color>"; inherits: true; initial-value: gray; }
+@property --robot-grid { syntax: "<color>"; inherits: true; initial-value: gray; }
 
 :root {
   color-scheme: light dark;
   --paper: light-dark(#fff, #0f1217); --ink: light-dark(#10131a, #eceff4); --soft: light-dark(#4d5563, #a9b2c0);
-  --line: light-dark(#d5dae2, #2e3542); --floor: light-dark(#eef1f5, #1a202a); --grid: light-dark(#cbd2dc, #343d4c);
+  --line: light-dark(#d5dae2, #2e3542); --robot-floor: light-dark(#e6eaf0, #1a202a); --robot-grid: light-dark(#c3cbd6, #343d4c);
   --red: light-dark(#c1121f, #ff6b6b); --blue: light-dark(#0b4f8a, #74b3ee);
-  --body: var(--ink); --left: var(--blue); --right: var(--red);
+  --robot-left: light-dark(#1668b8, #4f9df0); --robot-right: light-dark(#d0202e, #f25560);
   --serif: Literata, "Noto Serif SC", "Songti SC", "Source Han Serif SC", Georgia, serif;
 }
 * { box-sizing: border-box; min-width: 0; }
@@ -69,7 +68,7 @@ canvas { display: block; width: 100%; height: clamp(280px, 46vh, 420px); cursor:
 .save button { width: auto; }
 .play { display: grid; grid-template-columns: 88px 1fr auto; gap: 14px; align-items: center; padding-top: 8px; }
 .key { display: flex; flex-wrap: wrap; gap: 0 20px; font-size: 14px; color: var(--soft); margin: 4px 0 0; }
-.key .left { color: var(--left); } .key .right { color: var(--right); }
+.key .left { color: var(--robot-left); } .key .right { color: var(--robot-right); }
 
 .flow { display: grid; gap: 10px; margin-bottom: 28px; }
 .lane { display: grid; grid-template-columns: 1.2fr 1.5fr 1fr 1.5fr; gap: 28px; }
@@ -89,7 +88,7 @@ thead th { font-weight: 600; }
 table.text { max-width: none; }
 .ours th, .ours td { font-weight: 700; } .ours th { color: var(--red); }
 .source { color: var(--soft); font-size: 14px; margin: 8px 0 30px; max-width: 60em; }
-pre { background: var(--floor); border-radius: 8px; padding: 14px 16px; overflow-x: auto; max-width: 860px; }
+pre { background: var(--robot-floor); border-radius: 8px; padding: 14px 16px; overflow-x: auto; max-width: 860px; }
 
 @media (max-width: 860px) {
   .bench, .columns { grid-template-columns: 1fr; }

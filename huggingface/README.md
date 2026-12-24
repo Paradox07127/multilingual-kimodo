@@ -1,11 +1,8 @@
-# Drafts for Hugging Face
+# What goes to Hugging Face
 
-Nothing here is uploaded. Before anything is:
+The model is published. To publish a better one: upload it with this card and its new scores, tag it with the day (`hf repos tag create Iridium-193/Multilingual-kimodo YYYY-MM-DD`), and write that tag in `ENCODER` of `motion/setup_mac.py`.
 
-- the owner decides whether the weights and the dataset are published at all; the encoder has not passed its own line yet;
-- clause 1.b.v of the Llama 3 license is considered (see THIRD_PARTY.md);
-- the translator's license is checked;
-- the links marked `(not published yet)` in the README files, the page and these cards are filled in.
+The dataset is not published. Before it is, the license of the translator that made the translations is checked.
 
 | Folder | Becomes | Goes with it |
 |---|---|---|

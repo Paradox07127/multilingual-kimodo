@@ -275,7 +275,7 @@ def main():
     p.add_argument('--token-file', required=True)
     p.add_argument('--backend', choices=('ardy', 'kimodo', 'both'), default='ardy')
     p.add_argument('--host', default='127.0.0.1')
-    p.add_argument('--port', type=int, default=48830)
+    p.add_argument('--port', type=int, default=48932)
     p.add_argument('--device', choices=('cuda', 'mps', 'cpu'), default='cuda')
     p.add_argument('--default-steps', type=int)
     text = p.add_argument_group('ardy, both, and kimodo with --kimodo-text shared')

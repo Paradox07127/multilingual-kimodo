@@ -2,24 +2,25 @@
 
 **English** · [中文](README.zh.md)
 
-Write a movement in Chinese, Japanese or English and get a 3D skeleton that does it.
+Write a movement in Chinese, Japanese or English and a 3D robot does it.
 
+[![Model on Hugging Face](https://img.shields.io/badge/model-Hugging%20Face-c98a00)](https://huggingface.co/Iridium-193/Multilingual-kimodo)
 [![License: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-0b4f8a)](LICENSE)
 [![Tests](https://github.com/Paradox07127/multilingual-kimodo/actions/workflows/test.yml/badge.svg)](https://github.com/Paradox07127/multilingual-kimodo/actions/workflows/test.yml)
 ![Generates on macOS with Apple silicon](https://img.shields.io/badge/generates%20on-macOS%20%28Apple%20silicon%29-10131a)
 
-![Three skeletons side by side. The same sentence, in Chinese, Japanese and English, makes each of them walk and turn, touch the left shoulder with the right hand, and dance](docs/media/three-languages.gif)
+![Three robots side by side. The same sentence, in Chinese, Japanese and English, makes each of them walk and turn, touch the left shoulder with the right hand, and dance](docs/media/three-languages.gif)
 
 *Each column got its sentence in one language, as written above it. Kimodo-SOMA-RP-v1.2 with the new encoder, 25 steps, seed 0, first try, real speed. These are 3 of the 8 sentences recorded in `web/examples`; the ones it gets wrong are there too, and under [Limits](#limits).*
 
 ## What it does
 
-- Turns one sentence into a skeleton motion of 1 to 10 seconds, with NVIDIA's motion models Kimodo or ARDY.
+- Turns one sentence into a motion of 1 to 10 seconds, with NVIDIA's motion models Kimodo or ARDY.
 - Reads Chinese, Japanese and English as typed. Nothing is translated first.
-- Shows the new encoder beside the way our desktop app works today, which translates first.
+- Compares the new encoder with translating first, which is how [our desktop app](https://github.com/Paradox07127/Automated-Agentic-Complex) reads Chinese and Japanese today.
 - Saves motions as BVH, which Blender opens, or as NPZ, the raw arrays.
 
-![The page: a sentence is typed, two skeletons are generated and play](docs/media/page-en.gif)
+![The page: a sentence is typed, two motions are generated and play](docs/media/page-en.gif)
 
 *Prompt "A person walks forward, bends down and picks something up from the floor.", Kimodo, 4 seconds, seed 0, first try, real speed on an Apple M5 Max. The models were loaded beforehand.*
 
@@ -40,15 +41,23 @@ python3.12 motion/setup_mac.py runtime --kimodo
 python3 demo.py
 ```
 
-**The new encoder's weights are not published yet.** Until they are, the page generates with the translate-first encoder and plays recordings for the new one. Weights you train yourself with [training/](training/README.md) work with `--encoder DIR`.
+The setup downloads our encoder ([Iridium-193/Multilingual-kimodo](https://huggingface.co/Iridium-193/Multilingual-kimodo), version 2026-12-24) and the motion models. A better version will get a new date; until then this is our best. Add `--compare` to also install the translate-first way, which the page can put beside it (6 GB more). Weights you train yourself with [training/](training/README.md) work with `demo.py --encoder DIR`.
 
-On Windows with an NVIDIA GPU, run `motion/setup_windows.py`, start `motion/run_windows.bat`, then `python demo.py --connect http://127.0.0.1:PORT --token-file FILE`. This path is written from the code; it has not been run on Windows.
+On Windows with an NVIDIA GPU, the encoder is another one, [kimodo-qwen3-projection](https://huggingface.co/Qian2501/kimodo-qwen3-projection): ours runs only on a Mac so far. Save a password of your choice as `token.txt`, then run these lines and leave the second one running. This path is written from the code; it has not been run on Windows.
+
+```bat
+py -3.12 motion\setup_windows.py runtime
+motion\run_windows.bat runtime\venv\Scripts\python.exe runtime\models token.txt 48932
+py -3.12 demo.py --connect http://127.0.0.1:48932 --token-file token.txt
+```
 
 The service without the page:
 
 ```bash
-motion/run_mac.sh runtime/venv/bin/python3 runtime/models TOKEN_FILE 48932 --text-encoder multilingual --text-model ENCODER_DIR
+motion/run_mac.sh runtime/venv/bin/python3 runtime/models TOKEN_FILE 48932
 ```
+
+`TOKEN_FILE` is a text file with a password of your choice; requests send it as `Authorization: Bearer …`.
 
 `POST /v1/generate` takes `{"prompt": "一个人挥挥右手", "seconds": 4, "seed": 0}` and answers with an `.npz`. `GET /v1/health` lists the limits.
 
@@ -96,9 +105,9 @@ Intervals, the skeleton measurements and the conditions of every number are in [
 | Recorded examples | Python 3 and a browser |
 | Generating | a Mac with Apple silicon, Python 3.12; tested on an M5 Max with 36 GB of memory, no other Mac was tested |
 | Kimodo, ARDY | 1.13 GB, 0.77 GB |
-| Translate-first encoder and its translator | 1.28 GB and 4.57 GB; the translator takes 1.9 GB once converted |
+| With `--compare`: translate-first encoder and its translator | 1.28 GB and 4.57 GB; the translator takes 1.9 GB once converted |
 | Python packages | about 1.4 GB installed |
-| New encoder | 242 MB, not published yet |
+| New encoder | 242 MB |
 
 ## Limits
 
@@ -110,7 +119,7 @@ Intervals, the skeleton measurements and the conditions of every number are in [
 
 ## License and sources
 
-The code is under [Apache-2.0](LICENSE). The models it downloads belong to others and have their own licenses. The new encoder's weights will be for non-commercial use only, because its base model is.
+The code is under [Apache-2.0](LICENSE). The models it downloads belong to others and have their own licenses. The new encoder's weights are for non-commercial use only (CC BY-NC 4.0), because its base model is.
 
 Motion models: [Kimodo](https://github.com/nv-tlabs/kimodo) and [ARDY](https://github.com/nv-tlabs/ardy) by NVIDIA. Base model: [jina-embeddings-v5-text-nano](https://huggingface.co/jinaai/jina-embeddings-v5-text-nano) by Jina AI. English sentences: [HumanML3D](https://github.com/EricGuo5513/HumanML3D) and [SEED-Timeline-Annotations](https://huggingface.co/datasets/nvidia/SEED-Timeline-Annotations). All sources, versions, licenses and required credits are in [THIRD_PARTY.md](THIRD_PARTY.md).
 

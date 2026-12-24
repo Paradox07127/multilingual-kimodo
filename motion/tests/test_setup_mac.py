@@ -29,9 +29,9 @@ class SetupMacTest(unittest.TestCase):
         if step == 'translator':
             Path(command[5]).mkdir()
 
-    def setup(self):
+    def setup(self, *options):
         out = io.StringIO()
-        with mock.patch.object(sys, 'argv', ['setup_mac.py', str(self.dir)]), \
+        with mock.patch.object(sys, 'argv', ['setup_mac.py', str(self.dir), *options]), \
                 mock.patch.object(sys, 'platform', 'darwin'), mock.patch.object(sys, 'version_info', (3, 12)), \
                 mock.patch.object(setup_mac.os, 'uname', lambda: types.SimpleNamespace(machine='arm64'), create=True), \
                 mock.patch.object(subprocess, 'run', lambda command, **kwargs: subprocess.CompletedProcess(command, 0)), \
@@ -45,10 +45,15 @@ class SetupMacTest(unittest.TestCase):
     def test_a_translator_folder_the_user_already_had_is_kept(self):
         self.source.mkdir(parents=True)
         (self.source / 'model.safetensors').write_bytes(b'mine')
-        out = self.setup()
+        out = self.setup('--compare')
         self.assertEqual((self.source / 'model.safetensors').read_bytes(), b'mine')
         self.assertIn(f'kept {self.source}', out)
         self.assertTrue((self.models / 'Qwen3.5-2B-8bit').is_dir())
+
+    def test_the_translator_comes_only_with_the_comparison(self):
+        self.setup()
+        self.assertEqual(sorted(d.name for d in self.models.iterdir()),
+                         ['ARDY-SOMA-RP-30FPS-KimodoRep-Horizon60', 'Multilingual-kimodo-' + setup_mac.ENCODER[1]])
 
 
 if __name__ == '__main__':

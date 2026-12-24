@@ -13,7 +13,7 @@ const FILMED = {zh: '一个人往前走，弯腰捡起地上的东西', en: 'A p
 const [chromium, target, what = 'three'] = process.argv.slice(2), out = resolve(target), pause = ms => new Promise(done => setTimeout(done, ms));
 mkdirSync(out, {recursive: true});
 const scratch = mkdtempSync(join(tmpdir(), 'record-media-'));
-const browser = spawn(chromium, ['--headless', '--remote-debugging-port=0', `--user-data-dir=${scratch}/profile`, '--hide-scrollbars', 'about:blank'], {stdio: ['ignore', 'ignore', 'pipe']});
+const browser = spawn(chromium, ['--headless', '--use-angle=metal', '--remote-debugging-port=0', `--user-data-dir=${scratch}/profile`, '--hide-scrollbars', 'about:blank'], {stdio: ['ignore', 'ignore', 'pipe']});
 const address = await new Promise(found => { let said = ''; browser.stderr.on('data', d => { const m = (said += d).match(/ws:\/\/\S+/); if (m) found(m[0]); }); });
 const targets = await (await fetch(`http://${new URL(address).host}/json`)).json();
 const socket = new WebSocket(targets.find(t => t.type === 'page').webSocketDebuggerUrl);

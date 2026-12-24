@@ -26,16 +26,16 @@
       <div class="field live"><label for="prompt"><span data-l="zh">或者写你自己的</span><span data-l="en">Or write your own</span></label><textarea id="prompt" rows="2" maxlength="300" required></textarea></div>
       <div class="field"><span class="label" id="model-label"><span data-l="zh">动作模型</span><span data-l="en">Motion model</span></span><div class="segment" id="model" role="group" aria-labelledby="model-label"><button type="button" data-value="kimodo">Kimodo</button><button type="button" data-value="ardy">ARDY</button></div></div>
       <div class="pair live">
-        <div class="field"><label for="seconds"><span data-l="zh">时长</span><span data-l="en">Length</span> <output id="seconds-text" for="seconds"></output></label><input type="range" id="seconds" min="2" max="10" step="0.5" value="4"></div>
+        <div class="field"><label for="seconds"><span data-l="zh">时长</span><span data-l="en">Length</span> <output id="seconds-text" for="seconds"></output></label><input type="range" id="seconds" min="1" max="10" step="0.5" value="4"></div>
         <div class="field"><label for="seed"><span data-l="zh">种子</span><span data-l="en">Seed</span></label><div class="joined"><input type="number" id="seed" min="0" max="4294967295" step="1" value="0" required><button type="button" id="reseed"><span data-l="zh">换一个</span><span data-l="en">New</span></button></div></div>
       </div>
-      <label class="check"><input type="checkbox" id="compare" checked><span data-l="zh">并排看我们 app 现在的做法</span><span data-l="en">Show how our app does it today</span></label>
+      <label class="check"><input type="checkbox" id="compare" checked><span data-l="zh">和先翻译的做法对比</span><span data-l="en">Compare with translating first</span></label>
       <button class="main live" id="generate"><span data-l="zh">生成动作</span><span data-l="en">Generate</span></button>
     </fieldset></form>
     <div class="show">
       <div id="stages">
         <figure data-encoder="multilingual"><figcaption><strong data-l="zh">新编码器：直接读</strong><strong data-l="en">New: as typed</strong><span class="about"></span></figcaption><div class="stage"><canvas tabindex="0" role="img"></canvas><p class="note" role="status"></p></div><div class="save"></div></figure>
-        <figure data-encoder="translating"><figcaption><strong data-l="zh">app 现在：先翻译</strong><strong data-l="en">Now: translated</strong><span class="about"></span></figcaption><div class="stage"><canvas tabindex="0" role="img"></canvas><p class="note" role="status"></p></div><div class="save"></div></figure>
+        <figure data-encoder="translating"><figcaption><strong data-l="zh">先翻译</strong><strong data-l="en">Translated first</strong><span class="about"></span></figcaption><div class="stage"><canvas tabindex="0" role="img"></canvas><p class="note" role="status"></p></div><div class="save"></div></figure>
       </div>
       <div class="play"><button type="button" id="play"></button><input type="range" id="time" min="0" max="1" step="any" value="0"><output id="clock" for="time"></output></div>
       <p class="key"><span class="left" data-l="zh">蓝：人物自己的左边</span><span class="left" data-l="en">Blue: the person's own left</span><span class="right" data-l="zh">红：右边</span><span class="right" data-l="en">Red: right</span><span data-l="zh">左右拖动画面转视角</span><span data-l="en">Drag a picture sideways to turn it</span><span data-l="zh">BVH 文件可以用 Blender 打开</span><span data-l="en">BVH files open in Blender</span></p>
@@ -82,16 +82,19 @@
 
 <section class="wide" aria-labelledby="get-title">
   <h2 id="get-title"><span data-l="zh">下载和安装</span><span data-l="en">Download and install</span></h2>
-  <p data-l="zh">现在能装的是动作模型和先翻译的做法，需要 Apple 芯片的 Mac 和 Python 3.12。在这个项目的文件夹里运行：</p>
-  <p data-l="en">What you can install today is the motion models and the translate-first way. It takes a Mac with Apple silicon and Python 3.12. In this project's folder, run:</p>
+  <p data-l="zh">需要 Apple 芯片的 Mac 和 Python 3.12。在这个项目的文件夹里运行下面两行，会装好新编码器和动作模型。第一行末尾加 --compare，会再装先翻译的做法，用来并排对比。</p>
+  <p data-l="en">It takes a Mac with Apple silicon and Python 3.12. In this project's folder, run these two lines; they install the new encoder and the motion models. With --compare at the end of the first, the translate-first way is installed too, to put the two side by side.</p>
   <pre><code>python3.12 motion/setup_mac.py runtime --kimodo
 python3 demo.py</code></pre>
-  <p data-l="zh">Windows（NVIDIA 显卡，驱动 580 以上）用 motion/setup_windows.py 安装，再用 demo.py --connect 连接。这一路按代码写成，没有在 Windows 上跑过。</p>
-  <p data-l="en">On Windows (NVIDIA GPU, driver 580 or newer), install with motion/setup_windows.py, then connect with demo.py --connect. This path is written from the code and has not been run on Windows.</p>
+  <p data-l="zh">新编码器目前只能在 Mac 上跑，Windows 装的是先翻译的做法，需要 NVIDIA 显卡和 580 以上的驱动。先把一串你自己定的字符存成 token.txt，再依次运行下面三行，第二行开着不关。这一路按代码写成，没有在 Windows 上跑过。</p>
+  <p data-l="en">The new encoder runs only on a Mac so far. Windows gets the translate-first way, and needs an NVIDIA GPU with driver 580 or newer. Save a string of your own as token.txt, then run these three lines; leave the second one running. This path is written from the code and has not been run on Windows.</p>
+  <pre><code>py -3.12 motion\setup_windows.py runtime
+motion\run_windows.bat runtime\venv\Scripts\python.exe runtime\models token.txt 48932
+py -3.12 demo.py --connect http://127.0.0.1:48932 --token-file token.txt</code></pre>
   <div class="scroll"><table class="text">
     <thead><tr><th scope="col"><span data-l="zh">内容</span><span data-l="en">What</span></th><th scope="col"><span data-l="zh">从哪里下</span><span data-l="en">From</span></th><th scope="col"><span data-l="zh">大小</span><span data-l="en">Size</span></th><th scope="col"><span data-l="zh">许可</span><span data-l="en">License</span></th></tr></thead>
     <tbody>
-      <tr class="ours"><th scope="row"><span data-l="zh">新编码器的权重</span><span data-l="en">The new encoder's weights</span></th><td><span data-l="zh">还没有公开</span><span data-l="en">Not published yet</span></td><td>242 MB</td><td><span data-l="zh">非商用（CC BY-NC 4.0 等）</span><span data-l="en">Non-commercial (CC BY-NC 4.0 and others)</span></td></tr>
+      <tr class="ours"><th scope="row"><span data-l="zh">新编码器的权重</span><span data-l="en">The new encoder's weights</span></th><td><a href="https://huggingface.co/Iridium-193/Multilingual-kimodo">Iridium-193/Multilingual-kimodo</a><span data-l="zh">，版本 2026-12-24，目前最好的一版</span><span data-l="en">, version 2026-12-24, our best so far</span></td><td>242 MB</td><td><span data-l="zh">非商用（CC BY-NC 4.0 等）</span><span data-l="en">Non-commercial (CC BY-NC 4.0 and others)</span></td></tr>
       <tr class="ours"><th scope="row"><span data-l="zh">训练数据：中日文译文和划分</span><span data-l="en">Training data: translations and split</span></th><td><span data-l="zh">还没有公开</span><span data-l="en">Not published yet</span></td><td>—</td><td>CC BY 4.0</td></tr>
       <tr><th scope="row">ARDY</th><td><a href="https://huggingface.co/nvidia/ARDY-SOMA-RP-30FPS-KimodoRep-Horizon60">nvidia/ARDY-SOMA-RP-30FPS-KimodoRep-Horizon60</a></td><td>0.77 GB</td><td><span data-l="zh">NVIDIA 开放模型许可</span><span data-l="en">NVIDIA Open Model License</span></td></tr>
       <tr><th scope="row">Kimodo</th><td><a href="https://huggingface.co/nvidia/Kimodo-SOMA-RP-v1.2">nvidia/Kimodo-SOMA-RP-v1.2</a></td><td>1.13 GB</td><td><span data-l="zh">NVIDIA 开放模型许可</span><span data-l="en">NVIDIA Open Model License</span></td></tr>

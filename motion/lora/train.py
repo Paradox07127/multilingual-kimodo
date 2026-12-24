@@ -1,5 +1,5 @@
-"""LoRA fine-tuning of Kimodo-SOMA-RP-v1.2 on a clip dataset, mixed with Kimodo's own samples (notes/research/
-kimodo-finetune-20261105/lora-report.md). server.py --lora merges the result.
+"""LoRA fine-tuning of Kimodo-SOMA-RP-v1.2 on a clip dataset, mixed with Kimodo's own samples.
+server.py --lora merges the result.
 
   encode      vectors of every manifest text and the eval prompts through the service's Qwen3 projection, keyed by the
               text's sha256.

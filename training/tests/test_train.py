@@ -77,6 +77,14 @@ class BatchesTest(unittest.TestCase):
         plain = Batches(rows, {'zh': pool}, {'zh': 5}, 0)
         self.assertEqual(sorted(plain.batch(1)[0]), sorted(t for t, _ in pool))
 
+    def test_the_other_order_of_two_acts_is_not_taken_for_a_mirror(self):
+        rows = [{'text': t, 'split': 'train', 'source': 'written', 'kind': 'order', 'pair': 'p'} for t in ('waves the left hand, then sits', 'sits, then waves the left hand')]
+        pool = [('先挥左手再坐下', 0), ('坐下以后挥左手', 1)]
+        batches = Batches(rows, {'zh': pool}, {'zh': 2}, 0, second=True)
+        for step in range(4):
+            texts, where, _, _ = batches.batch(step)
+            self.assertEqual([pool[row][0] for row in where], texts)
+
 @unittest.skipUnless(find_spec('torch') and find_spec('peft'), 'needs the training environment')
 class TrainTest(unittest.TestCase):
     @classmethod

@@ -26,6 +26,8 @@ def convert(base, checkpoint, out, bits=8):
     saved = torch.load(checkpoint, map_location='cpu', weights_only=True)
     if saved['config']['base'] != 'jina':
         raise ValueError(f"the service runs only the jina base, not {saved['config']['base']}")
+    if saved['config'].get('tune', 'lora') != 'lora' or saved['config'].get('layers'):
+        raise ValueError('the service runs only a student trained with tune = lora and no extra layers')
     lora = {k.removeprefix(LORA): array(v) for k, v in saved['student']['lora'].items()}
     scale = saved['config']['alpha'] / saved['config']['rank']
     weights = mx.load(str(base / 'model.safetensors'))

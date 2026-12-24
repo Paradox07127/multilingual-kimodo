@@ -3,7 +3,7 @@
 
 usage: python3 demo.py                          recorded examples, and live motions once `motion/setup_mac.py runtime` has run
        python3 demo.py --data DIR               another directory made by motion/setup_mac.py
-       python3 demo.py --encoder DIR            the multilingual encoder, made by training/to_mlx.py
+       python3 demo.py --encoder DIR            another multilingual encoder, made by training/to_mlx.py
        python3 demo.py --connect URL --token-file FILE     a motion service that is already running (Windows, another machine)
 Needs only the Python standard library. Listens on 127.0.0.1."""
 import argparse
@@ -28,7 +28,7 @@ from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
 WEB = HERE / 'web'
-ENCODER = 'multilingual-motion-encoder-8bit'
+ENCODERS = 'Multilingual-kimodo-*'  # a folder per release, named after its day
 MODELS = {'kimodo': ('Kimodo-SOMA-RP-v1.2', 'model.safetensors'),
           'ardy': ('ARDY-SOMA-RP-30FPS-KimodoRep-Horizon60', 'denoiser.safetensors')}
 ENCODER_FILES = ('config.json', 'encoder.json', 'tokenizer.json', 'model.safetensors')
@@ -97,7 +97,7 @@ class Local:
     def __init__(self, data, encoder, port):
         self.data, self.port = Path(data).resolve(), port
         self.models = self.data / 'models'
-        self.encoder = Path(encoder).resolve() if encoder else self.models / ENCODER
+        self.encoder = Path(encoder).resolve() if encoder else None
         self.python = self.data / 'venv/bin/python3'
         self.services, self.lock = {}, threading.Lock()
         self.scratch = tempfile.TemporaryDirectory(prefix='multilingual-kimodo-')
@@ -106,11 +106,16 @@ class Local:
         self.token_file.touch(0o600)
         self.token_file.write_text(self.token)
 
+    def latest(self):
+        """The folder of the multilingual encoder, None without one."""
+        whole = [d for d in ([self.encoder] if self.encoder else sorted(self.models.glob(ENCODERS))) if all((d / f).exists() for f in ENCODER_FILES)]
+        return whole[-1] if whole else None
+
     def installed(self):
         program = self.python.exists()
         packages = {m: any(self.data.glob(f'venv/lib/python3*/site-packages/{m}')) for m in MODELS}
         return {'models': {m: program and packages[m] and (self.models / folder / weights).exists() for m, (folder, weights) in MODELS.items()},
-                'encoders': {'multilingual': all((self.encoder / f).exists() for f in ENCODER_FILES),
+                'encoders': {'multilingual': self.latest() is not None,
                              'translating': all((self.models / f).exists() for f in TRANSLATING_FILES)}}
 
     def status(self):
@@ -133,7 +138,7 @@ class Local:
                     port = s.getsockname()[1]
             else:
                 port = self.port
-            text = ('--text-encoder', 'multilingual', '--text-model', self.encoder) if encoder == 'multilingual' else \
+            text = ('--text-encoder', 'multilingual', '--text-model', self.latest()) if encoder == 'multilingual' else \
                 ('--text-encoder', 'adapter', '--text-model', self.models / 'Qwen3-Embedding-0.6B',
                  '--text-projection', self.models / 'kimodo-qwen3-0.6b-adapter/adapter.safetensors', '--translate-model', self.models / 'Qwen3.5-2B-8bit')
             command = [self.python, '-I', '-B', HERE / 'motion/server.py', '--backend', model, '--device', 'mps', '--token-file', self.token_file,
@@ -159,7 +164,7 @@ class Connected:
     """One motion service somebody else runs."""
 
     def __init__(self, url, token):
-        self.url, self.token = url.rstrip('/'), token
+        self.url, self.token, self.warming = url.rstrip('/'), token, False
 
     def status(self):
         out = {'mode': 'connected', 'supported': True, 'models': dict.fromkeys(MODELS, False), 'encoders': {'multilingual': False, 'translating': False}, 'services': {}}
@@ -171,12 +176,15 @@ class Connected:
             return {**out, 'error': f'{self.url}: {json.loads(body)["error"]}'}
         health = json.loads(body)
         model = 'kimodo' if health['model'].startswith('Kimodo') else 'ardy'
-        encoder = 'multilingual' if health.get('text_encoder', {}).get('kind') == 'multilingual' else 'translating'
+        text = health.get('text_encoder', {})
+        encoder = 'multilingual' if text.get('kind') == 'multilingual' else 'translating'
         out['models'][model] = out['encoders'][encoder] = True
-        return {**out, 'services': {f'{model}/{encoder}': {'state': 'ready', 'error': None}}}
+        return {**out, 'services': {f'{model}/{encoder}': {'state': 'ready' if text.get('loaded', True) else 'loading', 'error': None}}}
 
     def start(self, model, encoder):
-        pass
+        if not self.warming:  # the first sentence would wait for the text encoder for longer than the service allows
+            call(self.url, self.token, '/v1/warm', b'')
+            self.warming = True
 
     def target(self, model, encoder):
         return self.url, self.token
@@ -270,7 +278,9 @@ def main():
         p.error('--connect needs --token-file')
     services = Connected(args.connect, Path(args.token_file).read_text(encoding='utf-8').strip()) if args.connect else Local(args.data, args.encoder, args.service_port)
     atexit.register(services.close)
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    for name in ('SIGTERM', 'SIGHUP'):  # a stop request and a closed terminal window; Windows has no SIGHUP
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), lambda *_: sys.exit(0))
     server = serve(services, args.port)
     url = f'http://127.0.0.1:{args.port}'
     print(f'{url}  (Ctrl-C stops it)', flush=True)

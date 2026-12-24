@@ -2,24 +2,25 @@
 
 [English](README.md) · **中文**
 
-用中文、日文或英文写一句动作，得到一副会做这个动作的 3D 骨架。
+用中文、日文或英文写一句动作，一个 3D 机器人就照着做。
 
+[![Hugging Face 上的模型](https://img.shields.io/badge/model-Hugging%20Face-c98a00)](https://huggingface.co/Iridium-193/Multilingual-kimodo)
 [![许可：Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-0b4f8a)](LICENSE)
 [![测试](https://github.com/Paradox07127/multilingual-kimodo/actions/workflows/test.yml/badge.svg)](https://github.com/Paradox07127/multilingual-kimodo/actions/workflows/test.yml)
 ![在 Apple 芯片的 Mac 上生成](https://img.shields.io/badge/generates%20on-macOS%20%28Apple%20silicon%29-10131a)
 
-![三副骨架并排。同一句话分别用中文、日文、英文说，三副骨架都先往前走再转身，然后用右手摸左肩，最后跳舞](docs/media/three-languages.gif)
+![三个机器人并排。同一句话分别用中文、日文、英文说，三个机器人都先往前走再转身，然后用右手摸左肩，最后跳舞](docs/media/three-languages.gif)
 
 *每一列只收到上方那一种语言的句子。Kimodo-SOMA-RP-v1.2 加新编码器，25 步，种子 0，第一次生成的结果，原速。这是 `web/examples` 里 8 句录像中的 3 句；做错的也在那里，并写在[限制](#限制)一节。*
 
 ## 它能做什么
 
-- 用 NVIDIA 的动作模型 Kimodo 或 ARDY，把一句话变成 1 到 10 秒的骨架动作。
+- 用 NVIDIA 的动作模型 Kimodo 或 ARDY，把一句话变成 1 到 10 秒的动作。
 - 直接读中文、日文和英文，不先翻译。
-- 把新编码器和我们桌面 app 现在的做法（先翻译）并排放在一起看。
+- 和「先翻译成英文」的做法并排对比。[我们的桌面 app](https://github.com/Paradox07127/Automated-Agentic-Complex) 现在就是先翻译的。
 - 动作可以存成 BVH（Blender 能打开）或 NPZ（原始数据）。
 
-![页面：输入一句话，生成两副骨架并播放](docs/media/page-zh.gif)
+![页面：输入一句话，生成两段动作并播放](docs/media/page-zh.gif)
 
 *提示词“一个人往前走，弯腰捡起地上的东西”，Kimodo，4 秒，种子 0，第一次生成的结果，Apple M5 Max 上的原速。模型事先已经读入。*
 
@@ -40,15 +41,23 @@ python3.12 motion/setup_mac.py runtime --kimodo
 python3 demo.py
 ```
 
-**新编码器的权重还没有公开。**在那之前，页面用先翻译的编码器生成，新编码器那一边放录像。你用 [training/](training/README.md) 自己训练出的权重，加上 `--encoder 目录` 就能用。
+安装脚本会下载我们的编码器（[Iridium-193/Multilingual-kimodo](https://huggingface.co/Iridium-193/Multilingual-kimodo)，版本 2026-12-24）和动作模型。这是目前最好的一版，更好的出来后会换一个新日期。加上 `--compare` 会再装「先翻译」的做法，页面可以把两种并排放（多下 6 GB）。你用 [training/](training/README.md) 自己训练出的权重，加上 `demo.py --encoder 目录` 就能用。
 
-Windows（NVIDIA 显卡）：运行 `motion/setup_windows.py`，启动 `motion/run_windows.bat`，再运行 `python demo.py --connect http://127.0.0.1:端口 --token-file 文件`。这一路按代码写成，没有在 Windows 上跑过。
+Windows（NVIDIA 显卡）用的是另一个编码器 [kimodo-qwen3-projection](https://huggingface.co/Qian2501/kimodo-qwen3-projection)，我们的目前只能在 Mac 上跑。先把一串你自己定的密码存成 `token.txt`，再依次运行下面三行，第二行开着不关。这一路按代码写成，没有在 Windows 上跑过。
+
+```bat
+py -3.12 motion\setup_windows.py runtime
+motion\run_windows.bat runtime\venv\Scripts\python.exe runtime\models token.txt 48932
+py -3.12 demo.py --connect http://127.0.0.1:48932 --token-file token.txt
+```
 
 不用页面，只启动服务：
 
 ```bash
-motion/run_mac.sh runtime/venv/bin/python3 runtime/models TOKEN_FILE 48932 --text-encoder multilingual --text-model ENCODER_DIR
+motion/run_mac.sh runtime/venv/bin/python3 runtime/models TOKEN_FILE 48932
 ```
+
+`TOKEN_FILE` 是一个文本文件，里面放一串你自己定的密码；请求用 `Authorization: Bearer …` 带上它。
 
 `POST /v1/generate` 接收 `{"prompt": "一个人挥挥右手", "seconds": 4, "seed": 0}`，返回一个 `.npz`。`GET /v1/health` 列出各项上限。
 
@@ -96,9 +105,9 @@ flowchart LR
 | 看录好的示例 | Python 3 和浏览器 |
 | 生成动作 | Apple 芯片的 Mac，Python 3.12；在 36 GB 内存的 M5 Max 上测过，别的 Mac 没有测过 |
 | Kimodo、ARDY | 1.13 GB、0.77 GB |
-| 先翻译的编码器和它的翻译模型 | 1.28 GB 和 4.57 GB；翻译模型转换后占 1.9 GB |
+| 加 `--compare` 时：先翻译的编码器和它的翻译模型 | 1.28 GB 和 4.57 GB；翻译模型转换后占 1.9 GB |
 | Python 依赖 | 装好约 1.4 GB |
-| 新编码器 | 242 MB，还没有公开 |
+| 新编码器 | 242 MB |
 
 ## 限制
 
@@ -110,7 +119,7 @@ flowchart LR
 
 ## 许可和来源
 
-代码用 [Apache-2.0](LICENSE)。它下载的模型是别人的，各有各的许可。新编码器的权重公开后只能非商用，因为底模如此。
+代码用 [Apache-2.0](LICENSE)。它下载的模型是别人的，各有各的许可。新编码器的权重只能非商用（CC BY-NC 4.0），因为底模如此。
 
 动作模型：NVIDIA 的 [Kimodo](https://github.com/nv-tlabs/kimodo) 和 [ARDY](https://github.com/nv-tlabs/ardy)。底模：Jina AI 的 [jina-embeddings-v5-text-nano](https://huggingface.co/jinaai/jina-embeddings-v5-text-nano)。英文句子：[HumanML3D](https://github.com/EricGuo5513/HumanML3D) 和 [SEED-Timeline-Annotations](https://huggingface.co/datasets/nvidia/SEED-Timeline-Annotations)。全部来源、版本、许可和要求的署名都在 [THIRD_PARTY.md](THIRD_PARTY.md)。
 

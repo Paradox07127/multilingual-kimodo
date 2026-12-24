@@ -15,7 +15,7 @@ This is the environment of the NVIDIA machine (Linux). `teacher.py` also needs t
 
 ## Steps
 
-Run them from the project folder.
+Run them from the project folder, each with `.venv/bin/python` in front, and those marked "Mac" with `runtime/venv/bin/python3`.
 
 | | Command | Reads | Writes |
 |---|---|---|---|
@@ -26,10 +26,12 @@ Run them from the project folder.
 | 5 | `training/translate.py URL data/set/redo.jsonl data/set/redone.jsonl 256 high`, then step 4 again with `data/set/redone.jsonl` at the end | `redo.jsonl` | the final `translated-*.jsonl` |
 | 6 | `training/train.py training/config.json runs/encoder` | `data/set`, the base model, both motion models | `last.pt`, `best.pt`, `log.jsonl`. A rerun goes on from `last.pt` |
 | 7 | `training/export_dev.py runs/encoder dev.npz` | `last.pt` | what step 9 compares with |
-| 8, Mac | `training/to_mlx.py BASE last.pt runtime/models/multilingual-motion-encoder-8bit` | the base model, `last.pt` | the encoder `demo.py` and `motion/server.py --text-encoder multilingual` load |
+| 8, Mac | `training/to_mlx.py BASE last.pt runtime/models/Multilingual-kimodo-DAY` | the base model, `last.pt` | the encoder `demo.py` and `motion/server.py --text-encoder multilingual` load |
 | 9, Mac | `training/check_mlx.py dev.npz ENCODER` | steps 7 and 8 | the error that compression added |
 
-`data.py` picks 63,000 sentences; the published run also translated the rest of the training sentences, with the same commands.
+`HELD.json` and `held-zhja.json` are lists of test prompts of your own: JSON arrays of strings, `[]` for none. Ours are in no file here, since some come from test sets of others.
+
+`data.py` picks 63,000 sentences. The published run also translated the other training sentences of `split.jsonl`; no command here makes the list of them.
 
 **The corpus** is a folder with `raw/humanml3d-texts.zip` (`HumanML3D/texts.zip` of [HumanML3D](https://github.com/EricGuo5513/HumanML3D)), `raw/humanml3d-split.json` (`{"train": [...], "val": [...], "test": [...]}`, the clip names of its three lists) and `raw/seed-timelines.jsonl` ([SEED-Timeline-Annotations](https://huggingface.co/datasets/nvidia/SEED-Timeline-Annotations)). No motion data is needed.
 

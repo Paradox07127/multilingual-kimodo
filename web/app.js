@@ -13,11 +13,12 @@ const state = {
 // What each side shows: a motion with what was said, or a note (a function of the texts) in its place.
 const sides = Object.fromEntries(ENCODERS.map(e => [e, {figure: document.querySelector(`[data-encoder=${e}]`), clip: null, note: null}]));
 const recordings = {};
-let index, skeleton, asked = 0;
+let index, skeleton, asked = 0, filled = ''; // the prompt that showRecording() put in the box
 
 const t = () => TEXT[state.ui];
 const live = () => Boolean(state.status && Object.values(state.status.models).some(Boolean) && Object.values(state.status.encoders).some(Boolean));
-const shown = () => $('compare').checked ? ENCODERS : ['multilingual'];
+// Without the comparison one side is left: the new encoder, or the only one that can generate.
+const shown = () => $('compare').checked ? ENCODERS : [live() && !state.status.encoders.multilingual ? 'translating' : 'multilingual'];
 const frames = () => Math.max(1, ...shown().map(e => sides[e].clip?.motion.frames ?? 1));
 const json = async url => {
   const answer = await fetch(url);
@@ -92,7 +93,7 @@ function download(clip, encoder, kind) {
 
 async function showRecording() {
   const mine = ++asked, {model, sentence, spoken} = state, name = `examples/${model}-${sentence}.json`, said = index.sentences[sentence][spoken];
-  $('prompt').value = said;
+  $('prompt').value = filled = said;
   $('prompt').lang = spoken;
   try {
     const clips = await (recordings[name] ??= json(name));
@@ -143,6 +144,7 @@ async function generate(encoder, model, prompt, seconds, seed) {
 $('controls').addEventListener('submit', async event => {
   event.preventDefault();
   if (!live() || state.busy) return;
+  if (!$('prompt').value.trim()) return $('prompt').focus();
   asked++; // a recording still on its way must not replace what is made now
   state.busy = true;
   const {model} = state, prompt = $('prompt').value.trim(), seconds = +$('seconds').value, seed = +$('seed').value;
@@ -208,6 +210,8 @@ for (const e of ENCODERS) {
   };
 }
 $('sentence').onchange = () => { state.sentence = +$('sentence').value; showRecording(); };
+/** After another language or model is chosen: its recording, unless the user has written a sentence of their own. */
+const chosen = () => live() && $('prompt').value !== filled ? render() : showRecording();
 $('compare').onchange = render;
 $('seconds').oninput = render;
 $('reseed').onclick = () => { $('seed').value = Math.floor(Math.random() * 2 ** 32); };
@@ -216,9 +220,11 @@ $('reseed').onclick = () => { $('seed').value = Math.floor(Math.random() * 2 ** 
 index.sentences.forEach((_, i) => $('sentence').add(new Option('', i)));
 state.spoken = state.ui;
 segment('ui-language', () => state.ui, v => { state.ui = v; render(); });
-segment('spoken', () => state.spoken, v => { state.spoken = v; showRecording(); });
-segment('model', () => state.model, v => { state.model = v; showRecording(); });
+segment('spoken', () => state.spoken, v => { state.spoken = v; chosen(); });
+segment('model', () => state.model, v => { state.model = v; chosen(); });
 await showRecording();
 requestAnimationFrame(loop);
 state.status = await json('api/status').catch(() => undefined);
+if (live()) $('compare').checked = ENCODERS.every(e => state.status.encoders[e]);
+if (live() && !state.status.models[state.model]) document.querySelector(`#model [data-value=${Object.keys(NAMES).find(m => state.status.models[m])}]`).click();
 render();

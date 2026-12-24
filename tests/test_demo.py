@@ -37,7 +37,7 @@ class DemoTest(unittest.TestCase):
         """Every file the page looks for, with SCRIPT as the service's Python."""
         site = self.data / 'venv/lib/python3.12/site-packages'
         files = [self.data / 'models' / folder / weights for folder, weights in demo.MODELS.values()]
-        files += [self.data / 'models' / f for f in demo.TRANSLATING_FILES] + [self.data / 'models' / demo.ENCODER / f for f in demo.ENCODER_FILES]
+        files += [self.data / 'models' / f for f in demo.TRANSLATING_FILES] + [self.data / 'models/Multilingual-kimodo-2026-12-24' / f for f in demo.ENCODER_FILES]
         for f in files + [site / m / '__init__.py' for m in demo.MODELS] + [self.data / 'venv/bin/python3']:
             f.parent.mkdir(parents=True, exist_ok=True)
             f.touch()

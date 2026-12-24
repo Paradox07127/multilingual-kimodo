@@ -46,7 +46,7 @@ def load(folder, translated):
 class Batches:
     """Every language's pool is gone through in a new random order each time, a sentence and its left / right mirror side by side.
     Two rows with the same `pair`, such as two actions in either order, count as mirrors too.
-    With SECOND, a translation is worded like its mirror's, with the sides exchanged, every other time it is read."""
+    With SECOND, a translation is worded like its left / right mirror's, with the sides exchanged, every other time it is read."""
 
     def __init__(self, rows, pools, sizes, seed, second=False):
         self.pools, self.sizes, self.seed = pools, sizes, seed
@@ -63,7 +63,7 @@ class Batches:
             for n, (_, row) in enumerate(pool):  # a written sentence has several wordings; the k-th goes with the k-th of its mirror
                 place.setdefault(row, []).append(n)
             text = {row: t for t, row in pool if second and re.search('[左右]', t) and not BOTH_WAYS.search(t)}
-            self.second[lang] = {row: text[m].translate(SIDES) for row in place if (m := self.mirror.get(row)) in text}
+            self.second[lang] = {row: text[m].translate(SIDES) for row in place if (m := self.mirror.get(row)) in text and rows[row].get('kind') != 'order'}
             other = {n: m for row, ns in place.items() for n, m in zip(ns, place.get(self.mirror.get(row), [None] * len(ns)), strict=True)}
             self.units[lang] = [[n] if m is None else [n, m] for n, m in other.items() if m is None or n < m]
         self.order = lru_cache(maxsize=2 * len(pools))(self._order)

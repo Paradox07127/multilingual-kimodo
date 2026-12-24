@@ -1,11 +1,15 @@
-// Draws one motion as a stick figure that can be turned, on a canvas. The camera follows the body.
+// Shows one motion as a robot that can be turned, on a canvas. The camera follows the body.
 import {JOINTS} from './motion.js';
+import {Robot} from './robot.js';
 
-const TILT = .28; // how much of the floor's depth shows
-const GRID = .5; // metres
+const PITCH = .16;
 const SMOOTH = 8; // frames to each side the camera's path is averaged over
-const arm = side => [['Chest', `${side}Shoulder`, `${side}Arm`, `${side}ForeArm`, `${side}Hand`, `${side}HandMiddleEnd`], [`${side}Hand`, `${side}HandThumbEnd`], ['Hips', `${side}Leg`, `${side}Shin`, `${side}Foot`, `${side}ToeBase`]];
-const CHAINS = [['body', ['Hips', 'Spine1', 'Spine2', 'Chest', 'Neck1', 'Neck2', 'Head']], ...arm('Left').map(c => ['left', c]), ...arm('Right').map(c => ['right', c])];
+const GAZE = .62; // radians from the way the face looks up to the line from the head's joint to the eyes
+const robots = new WeakMap(); // canvas: its Robot
+
+const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = v => { const n = Math.hypot(...v) || 1; return v.map(x => x / n); };
 
 /** What drawing needs besides the motion: the camera's path, and how far and how high the body reaches from it. */
 export function framed(motion) {
@@ -25,76 +29,44 @@ export function framed(motion) {
   return {...motion, path, reach, top};
 }
 
+/** The robot's joints, see robot.js, from the skeleton's, given by name. */
+function pose(at) {
+  const both = make => ({left: make('Left', 1), right: make('Right', -1)}), skull = add(at('LeftEye'), at('RightEye')).map(v => v / 2);
+  const across = unit(add(at('LeftEye'), at('RightEye'), -1)), up = unit(add(skull, at('Head'), -1));
+  return {
+    hips: at('Hips'), waist: at('Spine2'), neck: at('Neck1'), skull,
+    gaze: up.map((v, i) => v * Math.cos(GAZE) + cross(across, up)[i] * Math.sin(GAZE)),
+    eye: both(s => at(`${s}Eye`)), shoulder: both(s => at(`${s}Arm`)), elbow: both(s => at(`${s}ForeArm`)), wrist: both(s => at(`${s}Hand`)),
+    hip: both(s => at(`${s}Leg`)), knee: both(s => at(`${s}Shin`)), ankle: both(s => at(`${s}Foot`)),
+    // The skeleton has no heel: it is under the ankle, as far down as the toes, and a little behind.
+    ...foot(both, at),
+    hand: both(s => {
+      const wrist = at(`${s}Hand`), along = unit(add(at(`${s}HandMiddleEnd`), wrist, -1)), thumb = add(at(`${s}HandThumbEnd`), wrist, -1);
+      const lean = along.reduce((sum, v, i) => sum + v * thumb[i], 0), across = unit(add(thumb, along, -lean));
+      // The skeleton has the ends of the thumb and the middle finger only; the others lie beside that one.
+      const finger = (aside, length) => [.095, .095 + length / 2, .095 + length].map(far => add(add(wrist, along, far), across, aside));
+      return {across, along, fingers: [[add(add(wrist, along, .035), across, .03), add(add(wrist, along, .07), across, .05), at(`${s}HandThumbEnd`)],
+        finger(.03, .07), finger(.01, .085), finger(-.01, .075), finger(-.03, .055)]};
+    }),
+  };
+}
+
+function foot(both, at) {
+  const sole = both(s => {
+    const ankle = at(`${s}Foot`), ball = at(`${s}ToeBase`), shin = unit(add(at(`${s}Shin`), ankle, -1)), ahead = add(ball, ankle, -1);
+    const down = shin.reduce((sum, v, i) => sum + v * ahead[i], 0), forward = unit(add(ahead, shin, -down));
+    return {heel: add(add(ankle, shin, Math.min(down, -.04)), forward, -.04), toe: add(ball, forward, .05)};
+  });
+  return {heel: {left: sole.left.heel, right: sole.right.heel}, toe: {left: sole.left.toe, right: sole.right.toe}};
+}
+
 /** motion: framed(), shown at frame time (a fraction counts) from angle yaw; reach and top are shared by stages side by side. */
 export function draw(canvas, names, motion, time, yaw, {reach, top}) {
-  const w = canvas.clientWidth, h = canvas.clientHeight, density = devicePixelRatio || 1;
-  if (canvas.width !== Math.round(w * density) || canvas.height !== Math.round(h * density)) {
-    canvas.width = Math.round(w * density);
-    canvas.height = Math.round(h * density);
-  }
-  const g = canvas.getContext('2d'), css = getComputedStyle(canvas), color = name => css.getPropertyValue(`--${name}`);
-  g.setTransform(density, 0, 0, density, 0, 0);
-  g.clearRect(0, 0, w, h);
-  if (!motion) return;
-  const {frames, joints, path} = motion, index = n => names.indexOf(n);
-  const f0 = Math.min(frames - 1, Math.floor(time)), f1 = Math.min(frames - 1, f0 + 1), q = time - f0, cos = Math.cos(yaw), sin = Math.sin(yaw);
-  const [mx, mz] = [0, 1].map(k => path[f0][k] * (1 - q) + path[f1][k] * q);
-  const scale = Math.min((w - 16) / (2 * reach), (h - 24) / (top + 2 * reach * TILT)), base = h - 10 - reach * TILT * scale;
-  const place = (x, y, z) => {
-    const across = (x - mx) * cos - (z - mz) * sin, near = (x - mx) * sin + (z - mz) * cos;
-    return [w / 2 + across * scale, base + near * TILT * scale - y * scale, near];
-  };
-  const line = (...points) => points.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
-
-  g.fillStyle = color('floor');
-  g.beginPath();
-  g.ellipse(w / 2, base, reach * scale, reach * scale * TILT, 0, 0, 7);
-  g.fill();
-  g.save();
-  g.clip();
-  g.strokeStyle = color('grid');
-  g.lineWidth = 1.5;
-  g.beginPath();
-  const cells = Math.ceil(reach / GRID) + 1, far = reach + 1;
-  for (let n = -cells; n <= cells; n++) {
-    const x = (Math.round(mx / GRID) + n) * GRID, z = (Math.round(mz / GRID) + n) * GRID;
-    line(place(x, 0, mz - far), place(x, 0, mz + far));
-    line(place(mx - far, 0, z), place(mx + far, 0, z));
-  }
-  g.stroke();
-  g.strokeStyle = color('body');
-  g.globalAlpha = .4;
-  g.lineWidth = 2;
-  g.beginPath();
-  line(...Array.from({length: f0 + 1}, (_, f) => place(joints[f * JOINTS * 3], 0, joints[f * JOINTS * 3 + 2])));
-  g.stroke();
-  g.restore();
-
-  const at = Array.from({length: JOINTS}, (_, j) => place(...[0, 1, 2].map(k => joints[(f0 * JOINTS + j) * 3 + k] * (1 - q) + joints[(f1 * JOINTS + j) * 3 + k] * q)));
-  g.lineCap = g.lineJoin = 'round';
-  const parts = CHAINS.flatMap(([kind, chain]) => chain.slice(1).map((name, i) => {
-    const a = at[index(chain[i])], b = at[index(name)];
-    return [(a[2] + b[2]) / 2, () => {
-      g.strokeStyle = color(kind);
-      g.lineWidth = Math.max(2.5, (kind === 'body' ? .085 : .06) * scale);
-      g.beginPath();
-      line(a, b);
-      g.stroke();
-    }];
-  }));
-  const head = at[index('Head')], eyes = [at[index('LeftEye')], at[index('RightEye')]], eye = [0, 1, 2].map(k => (eyes[0][k] + eyes[1][k]) / 2), size = .115 * scale;
-  parts.push([head[2] + .05, () => {
-    g.fillStyle = color('body');
-    g.beginPath();
-    g.arc((head[0] + eye[0]) / 2, (head[1] + eye[1]) / 2 - size * .35, size, 0, 7);
-    g.fill();
-    if (eye[2] < head[2] - .02) return; // looking away
-    g.fillStyle = color('floor');
-    for (const e of eyes) {
-      g.beginPath();
-      g.arc(e[0], e[1], Math.max(1, size * .17), 0, 7);
-      g.fill();
-    }
-  }]);
-  parts.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+  if (!robots.has(canvas)) robots.set(canvas, new Robot(canvas));
+  const view = {yaw, pitch: PITCH, ground: 0, reach: reach + .5, target: [0, top / 2, 0], half: Math.max(top / 2 + .2, (reach + .1) * canvas.clientHeight / canvas.clientWidth)};
+  if (!motion) return robots.get(canvas).draw(null, view);
+  const {frames, joints, path} = motion, f0 = Math.min(frames - 1, Math.floor(time)), f1 = Math.min(frames - 1, f0 + 1), q = time - f0;
+  const at = name => [0, 1, 2].map(k => { const j = names.indexOf(name) * 3 + k; return joints[f0 * JOINTS * 3 + j] * (1 - q) + joints[f1 * JOINTS * 3 + j] * q; });
+  const [x, z] = [0, 1].map(k => path[f0][k] * (1 - q) + path[f1][k] * q);
+  robots.get(canvas).draw(pose(at), {...view, target: [x, top / 2, z]});
 }
